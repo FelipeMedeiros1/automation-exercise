@@ -1,0 +1,12 @@
+{
+  "name": "desafio-performance-k6",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "api:install": "npm ci --prefix api",
+    "api:start": "npm start --prefix api",
+    "test:smoke": "node scripts/run.cjs smoke",
+    "test:closed": "node scripts/run.cjs closed",
+    "test:open": "node scripts/run.cjs open"
+  }
+}

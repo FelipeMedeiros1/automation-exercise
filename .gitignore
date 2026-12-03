@@ -1,4 +1,7 @@
 node_modules/
+.tools/
+performance/results/*
+!performance/results/.gitkeep
 cypress/screenshots/
 cypress/videos/
 cypress/reports/

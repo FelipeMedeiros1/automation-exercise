@@ -3,10 +3,14 @@ import globals from 'globals';
 
 export default [
   {
-    ignores: ['node_modules/**', 'cypress/reports/**', 'cypress/screenshots/**',
+    ignores: ['node_modules/**', '.tools/**', 'performance/api/**', 'performance/results/**', 'cypress/reports/**', 'cypress/screenshots/**',
       'cypress/videos/**', 'cypress/downloads/**'],
   },
   js.configs.recommended,
+  {
+    files: ['performance/test/k6/**/*.js'],
+    languageOptions: { globals: { __ENV: 'readonly', open: 'readonly', console: 'readonly' } },
+  },
   {
     files: ['cypress/**/*.js'],
     languageOptions: {
@@ -20,7 +24,7 @@ export default [
     },
   },
   {
-    files: ['*.js', '*.mjs', 'scripts/**/*.cjs'],
+    files: ['*.js', '*.mjs', 'scripts/**/*.cjs', 'performance/scripts/**/*.cjs'],
     languageOptions: { globals: globals.node },
   },
 ];

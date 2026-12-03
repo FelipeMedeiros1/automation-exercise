@@ -1,0 +1,5 @@
+[
+  { "term": "Notebook", "productId": 1 },
+  { "term": "Smartphone", "productId": 2 },
+  { "term": "Headphone", "productId": 3 }
+]

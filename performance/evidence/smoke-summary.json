@@ -1,0 +1,257 @@
+{
+  "metrics": {
+    "iteration_duration": {
+      "min": 1054.1111,
+      "med": 1054.1111,
+      "max": 1054.1111,
+      "p(90)": 1054.1111,
+      "p(95)": 1054.1111,
+      "avg": 1054.1111
+    },
+    "http_req_sending": {
+      "min": 0,
+      "med": 0,
+      "max": 0,
+      "p(90)": 0,
+      "p(95)": 0,
+      "avg": 0
+    },
+    "vus": {
+      "value": 1,
+      "min": 1,
+      "max": 1
+    },
+    "business_failures": {
+      "passes": 0,
+      "fails": 6,
+      "thresholds": {
+        "rate==0": false
+      },
+      "value": 0
+    },
+    "vus_max": {
+      "min": 1,
+      "max": 1,
+      "value": 1
+    },
+    "endpoint_latency": {
+      "med": 14.94015,
+      "max": 27.172,
+      "p(90)": 25.56975,
+      "p(95)": 26.370875,
+      "avg": 14.079516666666665,
+      "min": 0.5054
+    },
+    "iterations": {
+      "count": 1,
+      "rate": 0.9034857655365897
+    },
+    "http_req_failed": {
+      "passes": 0,
+      "fails": 6,
+      "thresholds": {
+        "rate<0.01": false
+      },
+      "value": 0
+    },
+    "http_reqs": {
+      "count": 6,
+      "rate": 5.420914593219538
+    },
+    "checks": {
+      "passes": 14,
+      "fails": 0,
+      "thresholds": {
+        "rate==1": false
+      },
+      "value": 1
+    },
+    "http_req_connecting": {
+      "p(90)": 0.8110499999999999,
+      "p(95)": 0.9563249999999999,
+      "avg": 0.27035,
+      "min": 0,
+      "med": 0,
+      "max": 1.1016
+    },
+    "http_req_duration": {
+      "med": 14.94015,
+      "max": 27.172,
+      "p(90)": 25.56975,
+      "p(95)": 26.370875,
+      "avg": 14.079516666666665,
+      "min": 0.5054,
+      "thresholds": {
+        "max<=400": false,
+        "p(95)<=400": false
+      }
+    },
+    "http_req_tls_handshaking": {
+      "avg": 0,
+      "min": 0,
+      "med": 0,
+      "max": 0,
+      "p(90)": 0,
+      "p(95)": 0
+    },
+    "http_req_duration{expected_response:true}": {
+      "avg": 14.079516666666665,
+      "min": 0.5054,
+      "med": 14.94015,
+      "max": 27.172,
+      "p(90)": 25.56975,
+      "p(95)": 26.370875
+    },
+    "registrations": {
+      "count": 1,
+      "rate": 0.9034857655365897
+    },
+    "http_req_blocked": {
+      "med": 0,
+      "max": 16.2202,
+      "p(90)": 8.662299999999998,
+      "p(95)": 12.441249999999998,
+      "avg": 2.8874333333333326,
+      "min": 0
+    },
+    "data_received": {
+      "count": 2352,
+      "rate": 2124.998520542059
+    },
+    "http_req_waiting": {
+      "min": 0.5054,
+      "med": 14.751850000000001,
+      "max": 25.1737,
+      "p(90)": 24.5706,
+      "p(95)": 24.87215,
+      "avg": 13.293733333333334
+    },
+    "http_req_receiving": {
+      "avg": 0.7857833333333333,
+      "min": 0,
+      "med": 0.1883,
+      "max": 2.3398,
+      "p(90)": 2.16905,
+      "p(95)": 2.254425
+    },
+    "data_sent": {
+      "count": 1328,
+      "rate": 1199.829096632591
+    }
+  },
+  "root_group": {
+    "name": "",
+    "path": "",
+    "id": "d41d8cd98f00b204e9800998ecf8427e",
+    "groups": {
+      "setup": {
+        "path": "::setup",
+        "id": "5c0f8025f7e0b6654089e5b00e950f1a",
+        "groups": {},
+        "checks": {
+          "status: HTTP 200": {
+            "fails": 0,
+            "name": "status: HTTP 200",
+            "path": "::setup::status: HTTP 200",
+            "id": "aac0cba24a0223b3ce9a425820202a8c",
+            "passes": 1
+          },
+          "status: até 400 ms": {
+            "name": "status: até 400 ms",
+            "path": "::setup::status: até 400 ms",
+            "id": "ed2c7b1e18698c1349116d2be1ca302f",
+            "passes": 1,
+            "fails": 0
+          },
+          "setup_login: HTTP 200": {
+            "name": "setup_login: HTTP 200",
+            "path": "::setup::setup_login: HTTP 200",
+            "id": "b4b12215d2d60ab502c8c8dfd30241bb",
+            "passes": 1,
+            "fails": 0
+          },
+          "setup_login: até 400 ms": {
+            "fails": 0,
+            "name": "setup_login: até 400 ms",
+            "path": "::setup::setup_login: até 400 ms",
+            "id": "70c8fd6e095f60101d75817a971c61df",
+            "passes": 1
+          }
+        },
+        "name": "setup"
+      }
+    },
+    "checks": {
+      "register: HTTP 201": {
+        "name": "register: HTTP 201",
+        "path": "::register: HTTP 201",
+        "id": "955769d91d604a649ec0737b4981380f",
+        "passes": 1,
+        "fails": 0
+      },
+      "register: até 400 ms": {
+        "name": "register: até 400 ms",
+        "path": "::register: até 400 ms",
+        "id": "795534187ad094867c9bc5565e3ec355",
+        "passes": 1,
+        "fails": 0
+      },
+      "login: HTTP 200": {
+        "name": "login: HTTP 200",
+        "path": "::login: HTTP 200",
+        "id": "092a4e4156557bca94cbb55e7a809280",
+        "passes": 1,
+        "fails": 0
+      },
+      "login: até 400 ms": {
+        "name": "login: até 400 ms",
+        "path": "::login: até 400 ms",
+        "id": "e3bbcfbe3e19c9584847af91fb4523a7",
+        "passes": 1,
+        "fails": 0
+      },
+      "login retorna token": {
+        "name": "login retorna token",
+        "path": "::login retorna token",
+        "id": "6025bb9032f9d7ccecb33a5a6c066cd3",
+        "passes": 1,
+        "fails": 0
+      },
+      "profile: HTTP 200": {
+        "id": "088e9b8b3924641e11cf015da41f9360",
+        "passes": 1,
+        "fails": 0,
+        "name": "profile: HTTP 200",
+        "path": "::profile: HTTP 200"
+      },
+      "profile: até 400 ms": {
+        "name": "profile: até 400 ms",
+        "path": "::profile: até 400 ms",
+        "id": "bb7b4869d52d6ab3a0b2e576821eb864",
+        "passes": 1,
+        "fails": 0
+      },
+      "perfil pertence ao usuário cadastrado": {
+        "name": "perfil pertence ao usuário cadastrado",
+        "path": "::perfil pertence ao usuário cadastrado",
+        "id": "b77903dd3fdd6d875a13fda9de4c3d3f",
+        "passes": 1,
+        "fails": 0
+      },
+      "product_detail: HTTP 200": {
+        "fails": 0,
+        "name": "product_detail: HTTP 200",
+        "path": "::product_detail: HTTP 200",
+        "id": "ff0e232f7e9add2f466735f1da402058",
+        "passes": 1
+      },
+      "product_detail: até 400 ms": {
+        "name": "product_detail: até 400 ms",
+        "path": "::product_detail: até 400 ms",
+        "id": "ce85465375ce807cc426a95d7fff40ba",
+        "passes": 1,
+        "fails": 0
+      }
+    }
+  }
+}

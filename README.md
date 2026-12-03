@@ -1,5 +1,8 @@
 # Automation Exercise - Cypress
 
+O trabalho de performance com k6 está em [performance/README.md](performance/README.md),
+com API local, cenários de carga e instruções independentes deste projeto Cypress.
+
 [![Cypress E2E Tests](https://github.com/FelipeMedeiros1/automation-exercise/actions/workflows/cypress.yml/badge.svg)](https://github.com/FelipeMedeiros1/automation-exercise/actions/workflows/cypress.yml)
 
 Projeto individual de automacao dos casos 1, 2, 3, 4, 5, 8, 9, 10, 15 e 16 do
