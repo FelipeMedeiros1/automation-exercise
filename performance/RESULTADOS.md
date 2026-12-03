@@ -21,8 +21,7 @@ Os cenários foram executados sequencialmente, na mesma instância da API.
 
 Ambos retornaram HTTP 200 e listas válidas durante essa execução, mas violaram
 o SLO de latência. Não foi observada falha HTTP nesses dois endpoints.
-O critério de latência é suficiente para identificar duas degradações;
-a pontuação do bônus depende da interpretação do professor.
+O critério de latência é suficiente para identificar duas degradações.
 
 O perfil aberto subiu até 80 iterações/s, manteve esse patamar por 20 segundos
 e reduziu até zero. A média da execução inteira ficou em cerca de 50 req/s,
