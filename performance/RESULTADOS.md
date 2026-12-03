@@ -2,7 +2,7 @@
 
 Execução em **03/12/2026**, Windows, Node.js 24.19.0, k6 2.4.0,
 API local em `http://localhost:3000`, commit
-`2aa7a155eaf4d2de665940fcfa5a9d8cfc5e3119` do repositório do professor.
+`2aa7a155eaf4d2de665940fcfa5a9d8cfc5e3119`.
 Os cenários foram executados sequencialmente, na mesma instância da API.
 
 | Verificação | Resultado |
