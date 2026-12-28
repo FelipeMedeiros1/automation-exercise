@@ -246,3 +246,22 @@ O registro global não substitui a revisão de caminhos específicos.
 A priorização orienta a investigação e a evolução da suíte, sem omitir testes
 na pipeline. Não há aceitação automática do risco nem bloqueio automático por
 pontuação; decisões de release permanecem com os responsáveis.
+
+#### Checklist de riscos comuns (em todas as auditorias)
+
+O campo `common_risk_checks` contém cinco categorias permanentes com sinais
+observados, caminhos relevantes, ação recomendada e evidências adicionais necessárias.
+
+| Risco | Sinal de revisão (não é diagnóstico) | Evidência para aprofundar |
+| --- | --- | --- |
+| Sobrecarga de manutenção | Mudança em specs, helpers, fixtures ou configuração de teste | Histórico de mudanças, tempo de manutenção e testes obsoletos |
+| Falsa sensação de segurança | Testes observados aprovados, lacunas no mapeamento ou evidência ausente | Rastreabilidade de requisitos, cobertura e cenários negativos |
+| Dependências externas | Mudança de manifestos, lockfiles, fixtures ou configuração relevante | Saúde dos serviços, versões e correlação de falhas |
+| Qualidade dos scripts | Mudanças em testes, falhas ou execução incompleta | Revisão de código, assertivas, falsos positivos/negativos e reprodutibilidade |
+| Infraestrutura inadequada | Mudança de runners/pipeline/configuração ou evidência ausente | Telemetria, recursos, logs e duração comparável |
+
+`review_required` significa que um sinal exige investigação; `not_assessed`
+significa que não houve sinal suficiente para avaliar, e não ausência de risco.
+Probabilidade, impacto e pontuação dos checks automáticos ficam null. A avaliação
+formal continua no registro de riscos revisado pelos responsáveis. Nenhuma falha
+é automaticamente atribuída a scripts, dependências ou infraestrutura.
