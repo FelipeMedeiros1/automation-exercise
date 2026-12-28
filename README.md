@@ -265,3 +265,33 @@ significa que não houve sinal suficiente para avaliar, e não ausência de risc
 Probabilidade, impacto e pontuação dos checks automáticos ficam null. A avaliação
 formal continua no registro de riscos revisado pelos responsáveis. Nenhuma falha
 é automaticamente atribuída a scripts, dependências ou infraestrutura.
+
+#### Plano de manutenção após mudanças ou falhas
+
+A auditoria também gera `maintenance-plan.json` (incluído nos artefatos da
+pipeline). O plano identifica todos os caminhos alterados, incluindo remoções
+e renomeações, e todos os testes observados com falha, mesmo sem vínculo
+com um caminho alterado. Um vínculo é apenas um candidato ao impacto,
+não a causa da falha.
+
+Para cada caminho, o plano recomenda revisar a necessidade de adicionar,
+modificar, mapear ou retirar testes obsoletos, e explicita a validação
+e documentação requeridas. A retirada de um teste nunca é autorizada pelo
+script: é necessário revisar a cobertura e os requisitos vigentes.
+
+Por padrão, a causa das falhas permanece `unknown`. Opcionalmente, um
+responsável pode fornecer `--failure-triage /caminho/aprovado/triage.json`
+ao coletor local para incorporar uma classificação humana fundamentada.
+O arquivo usa schema `qa-failure-triage/v1`, contém `commit`, `run_id`,
+`suite`, `environment` exatamente iguais à execução observada e
+`records` com `test_id`, `classification`, `reviewer`, `evidence_ref`.
+Classificações aceitas: `approved_behavior_change`, `suspected_product_defect`,
+`confirmed_product_defect`, `test_defect`, `environment_or_dependency`, `unknown`.
+A referência deve apontar para evidência aprovada, sem conteúdo confidencial.
+Classificações de outra execução, duplicadas ou inválidas são rejeitadas.
+
+O fluxo recomenda registrar e comunicar falhas à equipe de desenvolvimento,
+preservar assertivas quando há suspeita de defeito, revisar mudanças conforme
+os critérios de aceitação aprovados, executar novamente a suíte e atualizar
+rastreabilidade e documentação. O coletor não cria tickets, modifica scripts,
+aceita riscos, comunica equipes nem confirma implementação automaticamente.
