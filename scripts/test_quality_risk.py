@@ -1,6 +1,6 @@
 import unittest
 from datetime import date
-from quality_risk import assess_risks, level, validate_register
+from quality_risk import assess_risks, common_risk_checks, level, validate_register
 
 
 def risk(**overrides):
@@ -57,3 +57,30 @@ class RiskTests(unittest.TestCase):
                 validate_register(register(row))
         with self.assertRaises(ValueError):
             validate_register(register(risk(), risk()))
+
+    def test_common_risk_catalogue_is_always_present(self):
+        result = common_risk_checks([], {"tests": []})
+        self.assertEqual(len(result), 5)
+        self.assertTrue(all(x["score"] is None for x in result))
+        self.assertEqual(result[0]["status"], "not_assessed")
+
+    def test_common_risk_signals_are_not_root_cause(self):
+        paths = ["cypress/e2e/a.js", "package-lock.json", ".github/workflows/cypress.yml"]
+        changes = [{"path": path, "previous_path": None, "assessment": "unmapped_review_required"} for path in paths]
+        result = {x["id"]: x for x in common_risk_checks(changes, {"tests": [{"status": "passed"}]})}
+        self.assertTrue(all(x["status"] == "review_required" for x in result.values()))
+        self.assertIn("all_observed_tests_passed_not_coverage_proof", result["FALSE_SENSE_OF_SECURITY"]["observed_signals"])
+        self.assertIn("dependency_or_fixture_configuration_changed", result["EXTERNAL_DEPENDENCY_MANAGEMENT"]["observed_signals"])
+        self.assertNotIn("failed_test_cases_observed", result["TEST_SCRIPT_QUALITY"]["observed_signals"])
+
+    def test_failed_test_does_not_attribute_dependency_or_infra(self):
+        checks = {x["id"]: x for x in common_risk_checks([], {"tests": [{"status": "failed"}]})}
+        self.assertEqual(checks["EXTERNAL_DEPENDENCY_MANAGEMENT"]["status"], "not_assessed")
+        self.assertEqual(checks["TEST_EXECUTION_INFRASTRUCTURE"]["status"], "not_assessed")
+        self.assertIn("failed_test_cases_observed", checks["TEST_SCRIPT_QUALITY"]["observed_signals"])
+
+    def test_missing_baseline_and_execution_are_not_clean(self):
+        checks = {x["id"]: x for x in common_risk_checks(None, None)}
+        self.assertIsNone(checks["TEST_MAINTENANCE_OVERHEAD"]["changed_paths"])
+        self.assertIn("comparison_unavailable", checks["FALSE_SENSE_OF_SECURITY"]["observed_signals"])
+        self.assertIn("test_evidence_unavailable", checks["TEST_EXECUTION_INFRASTRUCTURE"]["observed_signals"])
