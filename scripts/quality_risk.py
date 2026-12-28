@@ -43,6 +43,64 @@ def validate_register(register):
     return register["risks"]
 
 
+def common_risk_checks(changes, run):
+    """Return a review checklist, never infer cause, likelihood or absence of risk."""
+    rows = changes or []
+    tests = (run or {}).get("tests", [])
+    states = [test["status"] for test in tests]
+    all_passed = bool(states) and all(state == "passed" for state in states)
+    failed = states.count("failed") if run else None
+    incomplete = sum(state not in ("passed", "failed") for state in states) if run else None
+
+    def paths_matching(predicate):
+        return sorted({row["path"] for row in rows
+                       if any(p and predicate(p) for p in (row["path"], row["previous_path"]))})
+
+    test_paths = paths_matching(lambda p: p.startswith(("cypress/e2e/", "cypress/support/", "cypress/fixtures/"))
+                               or p == "cypress.config.js")
+    dependency_paths = paths_matching(lambda p: p in ("package.json", "package-lock.json", "cypress.config.js")
+                                     or p.startswith("cypress/fixtures/") or p.split("/")[-1].startswith(".env"))
+    infra_paths = paths_matching(lambda p: p.startswith((".github/", "docker/", "infra/"))
+                                or p in ("cypress.config.js", ".nvmrc", "Dockerfile", "docker-compose.yml", "compose.yml"))
+    gaps = sorted(row["path"] for row in rows if row["assessment"] != "mapped_tests_passed_not_coverage_proof")
+
+    def check(key, category, paths, signals, action, missing):
+        return {"id": key, "category": category, "status": "review_required" if signals else "not_assessed",
+                "changed_paths": paths if changes is not None else None,
+                "observed_signals": signals, "recommended_action": action,
+                "additional_evidence_needed": missing,
+                "impact": None, "probability": None, "score": None}
+
+    return [
+        check("TEST_MAINTENANCE_OVERHEAD", "project", test_paths,
+              ["test_or_support_files_changed"] if test_paths else [],
+              "Review affected tests, common helpers, obsolete cases and maintenance effort.",
+              "Historical change frequency, maintenance time and obsolete-test review."),
+        check("FALSE_SENSE_OF_SECURITY", "software", gaps,
+              (["all_observed_tests_passed_not_coverage_proof"] if all_passed else [])
+              + (["paths_without_passing_mapped_evidence"] if gaps else [])
+              + (["comparison_unavailable"] if changes is None else [])
+              + (["no_observed_test_cases"] if not states else []),
+              "Review requirements, negative cases, assertions and coverage gaps; do not equate passing tests with correctness.",
+              "Requirements traceability, coverage and independent assertion/negative-case review."),
+        check("EXTERNAL_DEPENDENCY_MANAGEMENT", "project", dependency_paths,
+              ["dependency_or_fixture_configuration_changed"] if dependency_paths else [],
+              "Review dependency compatibility, test data, service health and environment contracts.",
+              "External service health, dependency versions and failure-correlation evidence."),
+        check("TEST_SCRIPT_QUALITY", "software", test_paths,
+              (["test_or_support_files_changed"] if test_paths else [])
+              + (["failed_test_cases_observed"] if failed else [])
+              + (["incomplete_test_states_observed"] if incomplete else []),
+              "Review assertions, test isolation, fixtures, selectors and reproducibility before attributing failures.",
+              "Static analysis, code review, false-positive/negative investigation and repeatable execution."),
+        check("TEST_EXECUTION_INFRASTRUCTURE", "project", infra_paths,
+              (["delivery_or_runner_configuration_changed"] if infra_paths else [])
+              + (["test_evidence_unavailable"] if not run else []),
+              "Inspect runner resources, setup logs, environment availability and comparable execution times.",
+              "Runner telemetry, resource limits, timing baselines and infrastructure logs."),
+    ]
+
+
 def assess_risks(changes, run, register, today=None):
     today = today or date.today()
     risks = validate_register(register)
@@ -104,6 +162,7 @@ def assess_risks(changes, run, register, today=None):
             "policy": "Impact x probability (1–5); low 1–5, medium 6–14, high 15–19, critical 20–25; review after 30 days.",
             "risk_register_available": register is not None, "registered_risks": ranked,
             "review_signals": signals,
+            "common_risk_checks": common_risk_checks(changes, run),
             "limitations": ["Signals are review candidates, not confirmed defects or scored risks.",
                             "A passing mitigation test does not demonstrate risk elimination.",
                             "Priorities rely on owner-provided impact and probability; no automatic risk estimates."]}
