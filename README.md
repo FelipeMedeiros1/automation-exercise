@@ -214,3 +214,35 @@ de escopo e período comparáveis. Não versionar dados confidenciais ou identif
 Campos ausentes, denominadores vazios ou classificações desconhecidas retornam N/A (null),
 não zero. Falha Cypress não é automaticamente um defeito nem uma falha causada pela automação.
 Não há integração automática com Jira, Xray, e-mail ou SharePoint nesta versão.
+
+### Testes baseados em risco (Risk-Based Testing)
+
+A auditoria gera também `risk-assessment.json`, com avaliação versionada e sinais
+de revisão por mudança. Riscos de software (comportamento, cobertura, regressão)
+e de projeto (prazo, recursos, ambiente e pipeline) são registrados separadamente.
+Arquivos não avaliados, testes sem evidência e alterações de configuração geram
+sinais de revisão; não são classificados como defeitos confirmados.
+
+Adicione riscos reais, autorizados e revisados em `quality/risk-register.json`.
+O arquivo inicial está vazio intencionalmente. Use schema `qa-risk-register/v1`
+e a lista `risks`; cada item deve conter:
+- `id`, `description`, `owner`, `category` (`software` ou `project`);
+- `scope` (`paths` ou `global`); `paths` contém caminhos exatos para o primeiro
+  caso, ou lista vazia para o segundo;
+- `impact` e `probability` de 1 (baixo) a 5 (muito alto), ou null se não avaliados;
+- `mitigation_specs`: lista de specs Cypress associadas ao risco;
+- `reviewed_on`: data da revisão humana (YYYY-MM-DD), ou null.
+
+Política inicial configurada para este projeto: risco = impacto × probabilidade;
+1–5 baixo, 6–14 médio, 15–19 alto, 20–25 crítico. Sem avaliação humana, o nível
+é desconhecido e deve ser revisado, não presumido baixo. Os riscos desconhecidos
+aparecem primeiro, seguidos dos riscos avaliados em ordem decrescente de pontuação.
+Uma avaliação sem data ou com 30 dias ou mais sinaliza revisão pendente.
+Este modelo de pontuação e periodicidade são uma proposta revisável, não medições históricas.
+
+A mitigação é confrontada com a execução do commit auditado. Testes não observados,
+incompletos ou com falha são sinalizados. Testes aprovados não eliminam o risco.
+O registro global não substitui a revisão de caminhos específicos.
+A priorização orienta a investigação e a evolução da suíte, sem omitir testes
+na pipeline. Não há aceitação automática do risco nem bloqueio automático por
+pontuação; decisões de release permanecem com os responsáveis.
