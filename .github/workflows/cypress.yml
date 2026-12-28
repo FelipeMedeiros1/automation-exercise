@@ -2,10 +2,15 @@ name: Cypress E2E Tests
 
 on:
   push:
-    branches: [main]
+    branches: ['**']
   pull_request:
-    branches: [main]
+    branches: ['**']
   workflow_dispatch:
+    inputs:
+      baseline:
+        description: 'Full baseline commit SHA for change audit'
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -23,6 +28,9 @@ jobs:
     steps:
       - name: Baixar o projeto
         uses: actions/checkout@v7
+
+        with:
+          fetch-depth: 0
 
       - name: Configurar Node.js
         uses: actions/setup-node@v7
@@ -61,6 +69,19 @@ jobs:
             --suite "automation-exercise-e2e-chrome" \
             --environment "public-demo" \
             --allow-missing
+
+      - name: Auditar todas as mudancas e metricas
+        if: always()
+        env:
+          AUDIT_BASE: ${{ github.event.pull_request.base.sha || github.event.before || inputs.baseline }}
+        run: |
+          python3 scripts/quality_change_audit.py \
+            --base "$AUDIT_BASE" --head "$GITHUB_SHA" \
+            --run cypress/reports/quality/run.json \
+            --report cypress/reports/index.json \
+            --mapping quality/change-test-map.json \
+            --metrics-evidence quality/metrics-evidence.json \
+            --output cypress/reports/quality
 
       - name: Publicar relatorios e evidencias
         if: always()
