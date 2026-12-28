@@ -178,3 +178,39 @@ python scripts/quality_report.py --input cypress/reports/index.json --output cyp
   antes de compartilhar é obrigatória.
 - Execute `python -m unittest discover -s scripts -p "test_quality_*.py"`.
 - E-mail semanal e SharePoint são integrações futuras, sem envio automático.
+
+### Auditoria contínua de mudanças e métricas
+
+Em pushes e pull requests de qualquer branch, a pipeline executa a suíte Cypress completa
+e registra `cypress/reports/quality/change-audit.json` e `change-audit.txt` nos artefatos,
+mesmo quando a execução dos testes falha. O comparador usa o SHA anterior do push ou o SHA
+base do PR contra o commit efetivamente testado. Execuções manuais exigem um SHA base.
+Se o baseline não existir (por exemplo, push inicial de branch), a auditoria sinaliza
+a ausência e falha; nunca informa zero mudanças por falta de dados.
+
+Todos os caminhos alterados (incluindo exclusões, renomeações, configuração, documentação e
+testes) aparecem no relatório. O mapa `quality/change-test-map.json` associa caminhos exatos
+a listas de specs Cypress; começa vazio até revisão humana. Specs alteradas são candidatas
+automaticamente. A associação é confrontada com os resultados observados no mesmo commit.
+Um teste aprovado não comprova cobertura de todos os comportamentos; mudanças sem associação,
+evidência ausente, falhas e testes incompletos são marcados para investigação. Os alertas por
+arquivo não reprovam automaticamente a pipeline; a suíte e a ausência de baseline mantêm
+seus próprios estados de falha. Não há seleção de subconjunto de testes.
+
+As métricas adicionais são calculadas apenas quando houver dados atribuíveis:
+- Testes automatizáveis / total do inventário × 100.
+- Defeitos detectados pela automação / total de defeitos registrados × 100.
+- Duração da execução conforme `stats.duration` do Mochawesome (ms); pode ser parcial.
+- Builds com falha atribuída à automação / total de builds × 100 (taxa de falha; menor é melhor).
+- Builds bem-sucedidos / total de builds × 100 (taxa de sucesso separada).
+
+Opcionalmente, forneça `quality/metrics-evidence.json` com schema
+`qa-metrics-evidence/v1` e seções `test_inventory`, `defects`, `builds`.
+Cada seção exige `source`, `period`, `owner` e `records` com IDs únicos.
+Para o inventário, cada registro usa `automatable` (booleano); para defeitos,
+`detected_by` (`automation` ou `other`); para builds, `outcome` (`success`,
+`failed_automation`, `failed_other`). Use apenas registros aprovados, completos e
+de escopo e período comparáveis. Não versionar dados confidenciais ou identificadores reais.
+Campos ausentes, denominadores vazios ou classificações desconhecidas retornam N/A (null),
+não zero. Falha Cypress não é automaticamente um defeito nem uma falha causada pela automação.
+Não há integração automática com Jira, Xray, e-mail ou SharePoint nesta versão.
