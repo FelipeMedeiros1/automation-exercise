@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import subprocess
 import sys
+from quality_risk import assess_risks
 
 
 def git(*args):
@@ -125,6 +126,7 @@ def main():
     parser.add_argument("--report", type=Path)
     parser.add_argument("--mapping", type=Path)
     parser.add_argument("--metrics-evidence", type=Path)
+    parser.add_argument("--risk-register", type=Path)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     errors = []
@@ -155,20 +157,27 @@ def main():
         assessed = audit(items, run, mapping) if items is not None else None
     except (KeyError, TypeError, AttributeError):
         errors.append("Invalid run data; no execution evidence used.")
+        run = None
         assessed = audit(items, None, mapping) if items is not None else None
     try:
         measured = metrics(safe_read(args.metrics_evidence, "metrics"), report if run else None)
     except (ValueError, TypeError, AttributeError, KeyError):
         errors.append("Metrics evidence invalid; percentages unavailable.")
         measured = metrics(None, report if run else None)
+    try:
+        risk_assessment = assess_risks(assessed, run, safe_read(args.risk_register, "risk register"))
+    except (ValueError, KeyError, TypeError, AttributeError):
+        errors.append("Risk register or execution evidence invalid; risk assessment requires review.")
+        risk_assessment = assess_risks(assessed, None, None)
     payload = {"schema": "qa-change-audit/v1", "base": args.base, "head": args.head,
                "comparison_available": items is not None,
                "changed_file_count": len(items) if items is not None else None,
-               "changes": assessed, "metrics": measured, "warnings": errors,
+               "changes": assessed, "metrics": measured, "risk_assessment": risk_assessment, "warnings": errors,
                "limitations": ["Path mapping does not prove coverage. Review all changes.",
                                "No claim of defect detection, perfect coverage, or ROI without evidence."]}
     args.output.mkdir(parents=True, exist_ok=True)
     (args.output / "change-audit.json").write_text(json.dumps(payload, indent=2) + "\n")
+    (args.output / "risk-assessment.json").write_text(json.dumps(risk_assessment, indent=2) + "\n")
     # JSON-escaped path names in a plain-text report; no untrusted HTML or Markdown.
     lines = ["QA Change Audit", f"Base: {args.base or 'N/A'}", f"Head: {args.head}",
              f"Changed files: {payload['changed_file_count'] if items is not None else 'N/A'}"]
@@ -176,6 +185,7 @@ def main():
         lines.append(f"{row['status']} {json.dumps(row['path'])} | {row['assessment']} | {json.dumps(row['candidate_specs'])}"
                      + (f" | from {json.dumps(row['previous_path'])}" if row["previous_path"] else ""))
     lines += ["", "Metrics (null = unavailable):", json.dumps(measured, indent=2),
+              "", "Risk assessment:", json.dumps(risk_assessment, indent=2),
               "", *errors, *payload["limitations"]]
     summary = "\n".join(lines) + "\n"
     (args.output / "change-audit.txt").write_text(summary, encoding="utf-8")
