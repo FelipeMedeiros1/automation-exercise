@@ -30,6 +30,9 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
 
+      - name: Validar analisador de qualidade
+        run: python3 -m unittest discover -s scripts -p "test_quality_*.py"
+
       - name: Instalar dependencias
         run: npm ci
 
@@ -46,6 +49,18 @@ jobs:
         with:
           install: false
           command: npm test
+
+      - name: Gerar resumo de qualidade com evidencias disponiveis
+        if: always()
+        run: |
+          python3 scripts/quality_report.py \
+            --input cypress/reports/index.json \
+            --output cypress/reports/quality \
+            --run-id "${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" \
+            --commit "$GITHUB_SHA" \
+            --suite "automation-exercise-e2e-chrome" \
+            --environment "public-demo" \
+            --allow-missing
 
       - name: Publicar relatorios e evidencias
         if: always()
