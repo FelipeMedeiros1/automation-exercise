@@ -5,6 +5,8 @@ from pathlib import Path
 import subprocess
 import sys
 from quality_risk import assess_risks
+from quality_maintenance import maintenance_plan
+from quality_insights import validate_run
 
 
 def git(*args):
@@ -127,6 +129,7 @@ def main():
     parser.add_argument("--mapping", type=Path)
     parser.add_argument("--metrics-evidence", type=Path)
     parser.add_argument("--risk-register", type=Path)
+    parser.add_argument("--failure-triage", type=Path)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     errors = []
@@ -148,6 +151,12 @@ def main():
     if run is None or run.get("commit") != args.head:
         errors.append("No matching test run for this commit.")
         run = None
+    if run is not None:
+        try:
+            validate_run(run)
+        except (ValueError, TypeError):
+            errors.append("Invalid qa-run/v1 evidence; no test outcomes used.")
+            run = None
     report = safe_read(args.report, "Mochawesome")
     mapping = safe_read(args.mapping, "mapping") or {}
     if any(not isinstance(v, list) or not all(isinstance(s, str) for s in v) for v in mapping.values()):
@@ -169,15 +178,21 @@ def main():
     except (ValueError, KeyError, TypeError, AttributeError):
         errors.append("Risk register or execution evidence invalid; risk assessment requires review.")
         risk_assessment = assess_risks(assessed, None, None)
+    try:
+        maintenance = maintenance_plan(assessed, run, safe_read(args.failure_triage, "failure triage"))
+    except (ValueError, KeyError, TypeError, AttributeError):
+        errors.append("Failure triage invalid or stale; failures remain unassessed.")
+        maintenance = maintenance_plan(assessed, run)
     payload = {"schema": "qa-change-audit/v1", "base": args.base, "head": args.head,
                "comparison_available": items is not None,
                "changed_file_count": len(items) if items is not None else None,
-               "changes": assessed, "metrics": measured, "risk_assessment": risk_assessment, "warnings": errors,
+               "changes": assessed, "metrics": measured, "risk_assessment": risk_assessment, "maintenance_plan": maintenance, "warnings": errors,
                "limitations": ["Path mapping does not prove coverage. Review all changes.",
                                "No claim of defect detection, perfect coverage, or ROI without evidence."]}
     args.output.mkdir(parents=True, exist_ok=True)
     (args.output / "change-audit.json").write_text(json.dumps(payload, indent=2) + "\n")
     (args.output / "risk-assessment.json").write_text(json.dumps(risk_assessment, indent=2) + "\n")
+    (args.output / "maintenance-plan.json").write_text(json.dumps(maintenance, indent=2) + "\n")
     # JSON-escaped path names in a plain-text report; no untrusted HTML or Markdown.
     lines = ["QA Change Audit", f"Base: {args.base or 'N/A'}", f"Head: {args.head}",
              f"Changed files: {payload['changed_file_count'] if items is not None else 'N/A'}"]
@@ -186,6 +201,7 @@ def main():
                      + (f" | from {json.dumps(row['previous_path'])}" if row["previous_path"] else ""))
     lines += ["", "Metrics (null = unavailable):", json.dumps(measured, indent=2),
               "", "Risk assessment:", json.dumps(risk_assessment, indent=2),
+              "", "Test maintenance plan:", json.dumps(maintenance, indent=2),
               "", *errors, *payload["limitations"]]
     summary = "\n".join(lines) + "\n"
     (args.output / "change-audit.txt").write_text(summary, encoding="utf-8")
