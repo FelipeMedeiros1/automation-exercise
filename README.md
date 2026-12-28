@@ -152,3 +152,29 @@ sem garantir disponibilidade futura do servico.
 Enviar a URL do repositorio e indicar uma execucao verde do Actions com o
 artefato de evidencias disponivel. A configuracao do workflow so e validada no
 GitHub depois que os arquivos sao enviados e o job termina.
+
+## Quality Insights e pipelines flaky
+
+Uma ferramenta local (Python 3.10+, somente biblioteca padrão) converte o JSON
+Mochawesome real em contagens, taxa de sucesso, resumo JSON e relatório HTML.
+O Actions inclui testes unitários e publica o resumo junto aos artefatos quando
+há evidência de testes disponível, sem transformar uma falha Cypress em sucesso.
+
+Após executar os testes, rode (troque os identificadores pelos da execução real):
+
+```bash
+python scripts/quality_report.py --input cypress/reports/index.json --output cypress/reports/quality --run-id run-atual --commit "$(git rev-parse HEAD)" --suite automation-exercise-e2e-chrome --environment public-demo
+```
+
+- Abra `cypress/reports/quality/index.html` para o relatório.
+- `run.json` preserva casos observados, identidades e status, sem copiar logs, screenshots ou mensagens de erro.
+- `insights.json` contém contagens e tendências para revisão ou consumo por um agente QA.
+- Guarde snapshots `run.json` de execuções anteriores em local autorizado e passe
+  `--history caminho/run-anterior.json outro/run.json` para comparar. Não há
+  recuperação automática de histórico dos Actions.
+- A taxa de sucesso considera apenas aprovados e falhas. Candidatos flaky exigem
+  pelo menos duas execuções do mesmo teste no mesmo commit, suite e ambiente;
+  não representam causa raiz comprovada. Revisão humana dos títulos/IDs e métricas
+  antes de compartilhar é obrigatória.
+- Execute `python -m unittest discover -s scripts -p "test_quality_*.py"`.
+- E-mail semanal e SharePoint são integrações futuras, sem envio automático.
