@@ -81,6 +81,7 @@ jobs:
             --report cypress/reports/index.json \
             --mapping quality/change-test-map.json \
             --metrics-evidence quality/metrics-evidence.json \
+            --risk-register quality/risk-register.json \
             --output cypress/reports/quality
 
       - name: Publicar relatorios e evidencias
