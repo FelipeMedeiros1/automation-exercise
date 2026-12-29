@@ -109,6 +109,7 @@ jobs:
             --metrics-evidence quality/metrics-evidence.json \
             --risk-register quality/risk-register.json \
             --raci quality/raci.json \
+            --genai-raci-reference quality/raci-genai-reference.json \
             --test-data-catalog quality/test-data-catalog.json \
             --database-lifecycle quality/database-lifecycle.json \
             --tdm-providers quality/test-data-providers.json \
