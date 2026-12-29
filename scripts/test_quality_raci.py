@@ -1,7 +1,7 @@
 import json
 import unittest
 from pathlib import Path
-from quality_raci import validate_raci
+from quality_raci import validate_raci, assess_governance
 from quality_executive_report import build_report, html_report
 
 
@@ -47,3 +47,38 @@ class RaciTests(unittest.TestCase):
         self.assertIn("Stakeholders", html)
         self.assertIn("Planejamento de testes automatizados", html)
         self.assertIsNone(build_report(None, audit)["raci"])
+
+    def test_routes_and_approval_concentration(self):
+        r = assess_governance(config())
+        self.assertEqual(r["validation_status"], "valid")
+        route = r["activities"][0]
+        self.assertEqual(route["execute"], ["Dev"])
+        self.assertEqual(route["approve"], "QA")
+        self.assertEqual(route["consult_before_decision"], ["Gerente"])
+        self.assertEqual(route["inform_after_decision"], ["DevOps", "Stakeholders"])
+        concentration = [s for s in r["review_signals"] if s["signal"] == "approval_concentration"]
+        self.assertEqual(concentration[0]["role"], "Gerente")
+        self.assertEqual(concentration[0]["approvals"], 4)
+        self.assertEqual(concentration[0]["activities"], 7)
+
+    def test_missing_executor_and_approver_reported(self):
+        c = config()
+        c["activities"][0]["assignments"].update({"Dev": "I", "QA": "I"})
+        r = assess_governance(c)
+        self.assertEqual(r["validation_status"], "invalid")
+        issues = {x["issue"] for x in r["issues"]}
+        self.assertTrue({"responsibility_gap_no_executor", "accountability_gap_no_approver"} <= issues)
+        self.assertIsNone(r["activities"][0]["approve"])
+        self.assertIsNone(r["role_counts"])
+
+    def test_ambiguous_approval_and_multiple_r(self):
+        c = config()
+        c["activities"][0]["assignments"].update({"Gerente": "A", "DevOps": "R"})
+        r = assess_governance(c)
+        self.assertIn("ambiguous_final_approval", [x["issue"] for x in r["issues"]])
+        self.assertIn("multiple_responsible_roles", [x["signal"] for x in r["review_signals"]])
+
+    def test_absent_raci_no_assumed_routes(self):
+        r = assess_governance(None)
+        self.assertIsNone(r["activities"])
+        self.assertEqual(r["validation_status"], "not_assessed")
