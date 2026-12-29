@@ -573,3 +573,21 @@ empate, recomenda discussão; se houver evidência incompleta, propõe a PoC
 necessária ou continuidade provisória da ferramenta em uso, sem afirmar
 superioridade. Para o contexto de referência, Cypress permanece provisional
 enquanto a comparação com Playwright não for executada.
+
+#### Ciclo de execução da prova de conceito
+
+O plano contextual contém sete marcos: ideia, sucesso, recursos, cronograma,
+construção/teste do protótipo, avaliação/melhoria e apresentação. Cada marco
+contém ação, papel sugerido, status, responsável, data prevista e evidência
+quando fornecidos. O plano inclui os critérios ainda não comprovados
+por candidato e um checklist de apresentação (objetivo, cenário, evidência,
+limitações, comparação e próximos passos).
+
+O contexto aceita `poc_resources` (resource, availability, owner) e
+`poc_progress` por ID de etapa (status, owner, due_on, evidence_ref,
+reviewer). Disponibilidade confirmada exige responsável; conclusão
+de etapa exige responsável, referência de evidência e revisor.
+Etapas fora de sequência são sinalizadas para revisão. A matriz inicial
+planeja a PoC Cypress/Playwright, sem inventar disponibilidade de recursos,
+cronograma, ou declarar marco concluído. O plano aparece no relatório
+executivo e no artefato JSON da avaliação contextual.
