@@ -12,6 +12,7 @@ from quality_raci import validate_raci
 from quality_test_data import assess_test_data
 from quality_database_lifecycle import assess_lifecycle
 from quality_tdm_providers import assess_providers
+from quality_mock_management import assess_mocks, discover_dependency_refs
 
 
 def git(*args):
@@ -138,6 +139,8 @@ def main():
     parser.add_argument("--test-data-catalog", type=Path)
     parser.add_argument("--database-lifecycle", type=Path)
     parser.add_argument("--tdm-providers", type=Path)
+    parser.add_argument("--mock-catalog", type=Path)
+    parser.add_argument("--mock-demo", type=Path)
     parser.add_argument("--db-restore-demo", type=Path)
     parser.add_argument("--execution-id")
     parser.add_argument("--failure-triage", type=Path)
@@ -222,10 +225,17 @@ def main():
     except (ValueError, TypeError, KeyError):
         errors.append("TDM provider registry invalid; no provider evaluation assumed.")
         providers = assess_providers(None, db_lifecycle, test_data)
+    try:
+        mocks = assess_mocks(safe_read(args.mock_catalog, "mock catalog"), safe_read(args.mock_demo, "mock demo"),
+                             args.head, args.execution_id or (run.get("run_id") if run else None),
+                             discover_dependency_refs(args.head), assessed)
+    except (ValueError, TypeError, KeyError):
+        errors.append("Mock catalog or demo evidence invalid or stale; no mock success assumed.")
+        mocks = assess_mocks(None, None, args.head, None)
     payload = {"schema": "qa-change-audit/v1", "base": args.base, "head": args.head,
                "comparison_available": items is not None,
                "changed_file_count": len(items) if items is not None else None,
-               "changes": assessed, "metrics": measured, "risk_assessment": risk_assessment, "maintenance_plan": maintenance, "test_data": test_data, "database_lifecycle": db_lifecycle, "tdm_providers": providers, "warnings": errors,
+               "changes": assessed, "metrics": measured, "risk_assessment": risk_assessment, "maintenance_plan": maintenance, "test_data": test_data, "database_lifecycle": db_lifecycle, "tdm_providers": providers, "mock_management": mocks, "warnings": errors,
                "limitations": ["Path mapping does not prove coverage. Review all changes.",
                                "No claim of defect detection, perfect coverage, or ROI without evidence."]}
     args.output.mkdir(parents=True, exist_ok=True)
@@ -234,6 +244,7 @@ def main():
     (args.output / "test-data-assessment.json").write_text(json.dumps(test_data, indent=2) + "\n")
     (args.output / "database-lifecycle-assessment.json").write_text(json.dumps(db_lifecycle, indent=2) + "\n")
     (args.output / "tdm-provider-assessment.json").write_text(json.dumps(providers, indent=2) + "\n")
+    (args.output / "mock-assessment.json").write_text(json.dumps(mocks, indent=2) + "\n")
     raci = safe_read(args.raci, "RACI")
     try:
         validate_raci(raci)
