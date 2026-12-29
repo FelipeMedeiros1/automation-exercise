@@ -489,3 +489,30 @@ dos testes Cypress reais. A demonstração não comprova timeout, integração
 de terceiros ou comportamento do sistema real e não modifica a suíte E2E.
 Mocks reais exigem contrato autorizado, cobertura de casos de erro, revisão
 de versão, isolamento, e validação periódica contra a dependência real.
+
+#### Processo de criação, responsabilidade e log dos mocks
+
+A referência `quality/mock-contracts.json` registra as etapas do processo:
+identificar requisição HTTP, definir comportamento esperado, implementar
+mock, testar e documentar/versionar. A configuração descreve método GET,
+rota sintética, status HTTP, corpo fictício, classificação esperada e
+identificador do teste, com versão de fixture. O script valida a correspondência
+exata entre contrato e implementação; divergências são rejeitadas.
+A versão inicial é 1.0.0. A responsabilidade proposta pela criação e manutenção
+pertence ao QA ou desenvolvedor proprietário do teste, conforme o acordo
+do time; não há atribuição automática a pessoas nem aprovação de contratos reais.
+
+O log `mock-usage.json` registra eventos efetivamente servidos pelo mock local:
+identificador do mock, método, endpoint sintético, status HTTP, corpo fictício
+da resposta, horário UTC, identificador do teste e versão do contrato.
+É associado ao commit e à execução. Cada check aprovado exige um evento
+compatível; uso sem identificação, duplicado, corpo divergente ou log
+ausente não comprova aprovação. Somente os quatro payloads sintéticos
+fixos são permitidos: nenhum corpo real, credencial, cabeçalho arbitrário,
+query string ou URL externa é exportado. A auditoria incorpora a evidência
+validada e o relatório executivo apresenta a rastreabilidade do uso.
+
+Manter contratos reais requer revisão do proprietário do teste e do
+responsável pela API, registro das mudanças de versão e revalidação contra
+as dependências autorizadas. Os contratos e logs aqui são exclusivamente
+da demonstração local e não substituem evidências E2E.
