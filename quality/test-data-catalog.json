@@ -98,6 +98,13 @@
         "time_sensitive": [
           "email"
         ]
+      },
+      "concurrency": {
+        "reuse": "unknown",
+        "state": "temporary",
+        "isolation": "per_test_generated",
+        "assertion_dependency": true,
+        "recommended_control": "Generate isolated account per scenario; reserve unique identities in parallel execution; preserve cleanup ownership and account-state assertions."
       }
     },
     {
@@ -134,6 +141,13 @@
         "time_sensitive": [
           "email"
         ]
+      },
+      "concurrency": {
+        "reuse": "unknown",
+        "state": "unknown",
+        "isolation": "per_test_generated",
+        "assertion_dependency": true,
+        "recommended_control": "Use unique generated identity and avoid shared registered account state; verify negative credential condition per scenario."
       }
     },
     {
@@ -179,6 +193,13 @@
         "time_sensitive": [
           "ano"
         ]
+      },
+      "concurrency": {
+        "reuse": "unknown",
+        "state": "unknown",
+        "isolation": "shared_constant",
+        "assertion_dependency": true,
+        "recommended_control": "Confirm demo payment reuse rules; if single-use, allocate isolated test tokens per execution; never use real payment data."
       }
     },
     {
@@ -224,6 +245,13 @@
           "price",
           "product_path"
         ]
+      },
+      "concurrency": {
+        "reuse": "unknown",
+        "state": "shared_external",
+        "isolation": "shared_external",
+        "assertion_dependency": true,
+        "recommended_control": "Select and validate a product snapshot per scenario; review availability, pricing and stock changes; isolate mutable purchases where supported."
       }
     },
     {
@@ -253,6 +281,13 @@
         "constant": [
           "search_term"
         ]
+      },
+      "concurrency": {
+        "reuse": "reusable",
+        "state": "read_only",
+        "isolation": "shared_constant",
+        "assertion_dependency": true,
+        "recommended_control": "Keep scenario input read-only and validate search results against current catalog; avoid changing shared products."
       }
     },
     {
@@ -285,6 +320,13 @@
         "time_sensitive": [
           "email"
         ]
+      },
+      "concurrency": {
+        "reuse": "unknown",
+        "state": "temporary",
+        "isolation": "per_test_generated",
+        "assertion_dependency": true,
+        "recommended_control": "Generate unique email per execution, verify subscription precondition and cleanup/retention policy; avoid reusing a subscribed identity."
       }
     }
   ]
