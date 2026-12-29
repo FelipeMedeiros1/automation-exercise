@@ -435,3 +435,28 @@ com backup validado, isolamento, aprovação do responsável pelo banco e
 verificação de integridade funcional pós-restauração. Não confundir o teste
 do mecanismo SQLite com validação de RTO/RPO, backup real, recuperação de
 dados de negócio ou prova de prontidão de release.
+
+### Ferramentas de gestão de dados de teste (avaliação de provedores)
+
+O registro `quality/test-data-providers.json` lista referências fornecidas no
+material de estudo: GenRocket, DATPROF, IBM InfoSphere Optim, Informatica e
+Delphix. Todas começam como candidatas **não avaliadas**. A lista não afirma
+funcionalidades, disponibilidade comercial, licenças ou contratação.
+Nenhum SDK, conector, credencial ou serviço externo é utilizado.
+
+O relatório `tdm-provider-assessment.json` dispõe de critérios comuns:
+geração sintética, mascaramento/privacidade, subconjuntos/provisionamento,
+atualização/restauração, isolamento paralelo, integração CI/CD e governança.
+Em cada critério, uma avaliação declara `observed_support`, `observed_gap`
+ou `not_applicable`, com `source_ref` e `reviewer`. Se não houver evidência,
+permanece `not_assessed`. O status `approved_for_evaluation` requer uma
+referência de aprovação; não autoriza compra, integração ou uso em produção.
+A avaliação estrutural não comprova os resultados registrados pelo responsável.
+
+A referência nativa já existente (Cypress/Python/SQLite) é apresentada
+separadamente do catálogo de fornecedores. O resultado da demonstração
+SQLite é obtido de evidência da execução, quando disponível. Mascaramento
+real, provisionamento externo e reserva paralela não estão implementados.
+O objetivo é permitir uma futura seleção e prova de valor baseadas em
+requisitos, segurança, licenciamento, evidência e autorização do projeto,
+sem dependência obrigatória de fornecedor.
