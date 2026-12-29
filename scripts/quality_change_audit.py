@@ -7,6 +7,14 @@ import sys
 from quality_risk import assess_risks
 from quality_maintenance import maintenance_plan
 from quality_insights import validate_run
+from quality_executive_report import build_report, html_report, job_summary
+from quality_raci import validate_raci, assess_governance
+from quality_test_data import assess_test_data
+from quality_database_lifecycle import assess_lifecycle
+from quality_tdm_providers import assess_providers
+from quality_mock_management import assess_mocks, discover_dependency_refs
+from quality_data_driven_mock import assess as assess_mock_drift
+from quality_tool_poc import assess_poc
 
 
 def git(*args):
@@ -129,7 +137,22 @@ def main():
     parser.add_argument("--mapping", type=Path)
     parser.add_argument("--metrics-evidence", type=Path)
     parser.add_argument("--risk-register", type=Path)
+    parser.add_argument("--raci", type=Path)
+    parser.add_argument("--genai-raci-reference", type=Path)
+    parser.add_argument("--test-data-catalog", type=Path)
+    parser.add_argument("--database-lifecycle", type=Path)
+    parser.add_argument("--tdm-providers", type=Path)
+    parser.add_argument("--mock-catalog", type=Path)
+    parser.add_argument("--mock-demo", type=Path)
+    parser.add_argument("--data-mock-contract", type=Path)
+    parser.add_argument("--data-mock-demo", type=Path)
+    parser.add_argument("--tool-poc", type=Path)
+    parser.add_argument("--db-restore-demo", type=Path)
+    parser.add_argument("--execution-id")
     parser.add_argument("--failure-triage", type=Path)
+    parser.add_argument("--suite-outcome", choices=("success", "failure", "cancelled", "skipped", "unknown"), default="unknown")
+    parser.add_argument("--history", nargs="*", type=Path, default=[])
+    parser.add_argument("--job-summary", type=Path)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     errors = []
@@ -183,16 +206,92 @@ def main():
     except (ValueError, KeyError, TypeError, AttributeError):
         errors.append("Failure triage invalid or stale; failures remain unassessed.")
         maintenance = maintenance_plan(assessed, run)
+    try:
+        if not args.head.isalnum():
+            raise ValueError("expected commit SHA")
+        tracked = git("ls-tree", "-r", "--name-only", "-z", args.head, "--").decode("utf-8", errors="surrogateescape").split("\0")
+        tracked = [path for path in tracked if path]
+    except (subprocess.CalledProcessError, ValueError):
+        tracked = None
+        errors.append("Test-data snapshot unavailable.")
+    try:
+        test_data = assess_test_data(safe_read(args.test_data_catalog, "test data catalog"), tracked, assessed, run)
+    except (ValueError, TypeError, KeyError, AttributeError):
+        errors.append("Test-data catalog invalid; data requirements require review.")
+        test_data = assess_test_data(None, tracked, assessed, run)
+    policy = safe_read(args.database_lifecycle, "database lifecycle")
+    try:
+        db_lifecycle = assess_lifecycle(policy, safe_read(args.db_restore_demo, "isolated restore demo"),
+                                        args.head, args.execution_id or (run.get("run_id") if run else None))
+    except (ValueError, TypeError, KeyError):
+        errors.append("Database lifecycle policy or isolated demo evidence invalid or stale.")
+        db_lifecycle = assess_lifecycle(None, None, args.head, None)
+    try:
+        providers = assess_providers(safe_read(args.tdm_providers, "TDM providers"), db_lifecycle, test_data)
+    except (ValueError, TypeError, KeyError):
+        errors.append("TDM provider registry invalid; no provider evaluation assumed.")
+        providers = assess_providers(None, db_lifecycle, test_data)
+    try:
+        mocks = assess_mocks(safe_read(args.mock_catalog, "mock catalog"), safe_read(args.mock_demo, "mock demo"),
+                             args.head, args.execution_id or (run.get("run_id") if run else None),
+                             discover_dependency_refs(args.head), assessed)
+    except (ValueError, TypeError, KeyError):
+        errors.append("Mock catalog or demo evidence invalid or stale; no mock success assumed.")
+        mocks = assess_mocks(None, None, args.head, None)
+    try:
+        mock_drift = assess_mock_drift(safe_read(args.data_mock_contract, "data mock contract"),
+                                       safe_read(args.data_mock_demo, "data mock demo"), mocks, assessed,
+                                       args.head, args.execution_id or (run.get("run_id") if run else None))
+    except (ValueError, TypeError, KeyError):
+        errors.append("Data-driven mock contract or evidence invalid or stale.")
+        mock_drift = assess_mock_drift(None, None, mocks, assessed, args.head, None)
+    try:
+        poc = assess_poc(safe_read(args.tool_poc, "tool POC registry"))
+    except (ValueError, TypeError, KeyError):
+        errors.append("Tool POC registry invalid; no tool decision assumed.")
+        poc = assess_poc(None)
     payload = {"schema": "qa-change-audit/v1", "base": args.base, "head": args.head,
                "comparison_available": items is not None,
                "changed_file_count": len(items) if items is not None else None,
-               "changes": assessed, "metrics": measured, "risk_assessment": risk_assessment, "maintenance_plan": maintenance, "warnings": errors,
+               "changes": assessed, "metrics": measured, "risk_assessment": risk_assessment, "maintenance_plan": maintenance, "test_data": test_data, "database_lifecycle": db_lifecycle, "tdm_providers": providers, "mock_management": mocks, "mock_contract_drift": mock_drift, "tool_poc": poc, "warnings": errors,
                "limitations": ["Path mapping does not prove coverage. Review all changes.",
                                "No claim of defect detection, perfect coverage, or ROI without evidence."]}
     args.output.mkdir(parents=True, exist_ok=True)
-    (args.output / "change-audit.json").write_text(json.dumps(payload, indent=2) + "\n")
     (args.output / "risk-assessment.json").write_text(json.dumps(risk_assessment, indent=2) + "\n")
     (args.output / "maintenance-plan.json").write_text(json.dumps(maintenance, indent=2) + "\n")
+    (args.output / "test-data-assessment.json").write_text(json.dumps(test_data, indent=2) + "\n")
+    (args.output / "database-lifecycle-assessment.json").write_text(json.dumps(db_lifecycle, indent=2) + "\n")
+    (args.output / "tdm-provider-assessment.json").write_text(json.dumps(providers, indent=2) + "\n")
+    (args.output / "mock-assessment.json").write_text(json.dumps(mocks, indent=2) + "\n")
+    (args.output / "mock-contract-drift-assessment.json").write_text(json.dumps(mock_drift, indent=2) + "\n")
+    (args.output / "tool-poc-assessment.json").write_text(json.dumps(poc, indent=2) + "\n")
+    genai_reference = safe_read(args.genai_raci_reference, "GenAI RACI reference")
+    genai_governance = assess_governance(genai_reference)
+    payload["genai_raci_governance"] = genai_governance
+    (args.output / "genai-raci-governance.json").write_text(json.dumps(genai_governance, indent=2) + "\n")
+    if genai_governance["validation_status"] == "invalid":
+        errors.append("GenAI RACI reference requires approval-role clarification; not an operational matrix.")
+    raci = safe_read(args.raci, "RACI")
+    governance = assess_governance(raci)
+    payload["raci_governance"] = governance
+    (args.output / "raci-governance.json").write_text(json.dumps(governance, indent=2) + "\n")
+    try:
+        validate_raci(raci)
+    except (ValueError, TypeError, KeyError):
+        errors.append("Invalid RACI matrix; responsibilities require review.")
+        raci = None
+    try:
+        historical = [validate_run(json.loads(path.read_text(encoding="utf-8"))) for path in args.history]
+        executive = build_report(run, payload, args.suite_outcome, historical, raci=raci)
+    except (ValueError, OSError, TypeError, KeyError):
+        errors.append("Historical evidence invalid or duplicated; trend uses current execution only.")
+        executive = build_report(run, payload, args.suite_outcome, raci=raci)
+    (args.output / "change-audit.json").write_text(json.dumps(payload, indent=2) + "\n")
+    (args.output / "executive-report.json").write_text(json.dumps(executive, indent=2) + "\n")
+    (args.output / "executive-report.html").write_text(html_report(executive), encoding="utf-8")
+    if args.job_summary:
+        with args.job_summary.open("a", encoding="utf-8") as file:
+            file.write(job_summary(executive))
     # JSON-escaped path names in a plain-text report; no untrusted HTML or Markdown.
     lines = ["QA Change Audit", f"Base: {args.base or 'N/A'}", f"Head: {args.head}",
              f"Changed files: {payload['changed_file_count'] if items is not None else 'N/A'}"]

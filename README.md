@@ -295,3 +295,334 @@ preservar assertivas quando há suspeita de defeito, revisar mudanças conforme
 os critérios de aceitação aprovados, executar novamente a suíte e atualizar
 rastreabilidade e documentação. O coletor não cria tickets, modifica scripts,
 aceita riscos, comunica equipes nem confirma implementação automaticamente.
+
+### Relatório executivo e técnico
+
+A auditoria gera `executive-report.html` (HTML offline, sem dependências externas)
+e `executive-report.json` (consumo por ferramentas e agentes). São cinco seções:
+resumo executivo; métricas de automação com fontes; falhas e associações a riscos
+críticos; tendências e insights; planejamento, ações futuras e papéis responsáveis.
+A gravidade real das falhas permanece não avaliada até revisão humana. A associação
+a um risco crítico é um sinal de revisão, não uma confirmação de severidade.
+Resultados observados, status da etapa Cypress e status global da entrega não são
+equivalentes. O relatório jamais declara aprovação de release.
+
+**Compartilhamento e acesso:** a pipeline publica os artefatos automaticamente
+em cada execução, inclusive nas falhas quando o runner chega à etapa de auditoria,
+e escreve um resumo no GitHub Actions Job Summary. O download do HTML e JSON
+é consumo sob demanda, sujeito ao acesso ao repositório e à retenção configurada.
+A execução manual (`workflow_dispatch`, com SHA base) permite geração sob demanda.
+E-mail, Teams e SharePoint não são enviados automaticamente; requerem autorização,
+destinatários, credenciais e configuração de integração externa. Não publique
+artefatos contendo dados confidenciais sem aprovação.
+
+**Histórico:** opcionalmente passe `--history caminho/run-anterior.json ...` ao
+script de auditoria para comparar execuções da mesma suíte e ambiente. Sem dois
+registros compatíveis, não há tendência. O CI não recupera automaticamente
+histórico remoto nesta versão. O status da etapa Cypress é passado pelo workflow
+em `--suite-outcome`; fora do CI, use unknown se não houver evidência.
+
+**Papéis (modelo a confirmar):** QA/Test Engineer mantém testes e mapeamento;
+Development investiga defeitos; DevOps/Platform investiga ambiente e pipeline;
+QA Lead valida riscos, métricas e cobertura; Product Owner/Delivery Lead
+valida impacto de negócio e decisão de release. O relatório recomenda papéis,
+não nomeia pessoas nem abre tickets ou envia mensagens.
+
+#### Matriz RACI por projeto
+
+A seção 5 do relatório executivo inclui a matriz de responsabilidades de
+`quality/raci.json`, com as sete atividades e cinco papéis fornecidos como
+referência inicial. R = Responsible (executa), A = Accountable (responde/aprova),
+C = Consulted (consultado), I = Informed (informado).
+
+A configuração `qa-raci/v1` contém uma lista de papéis (`roles`) e atividades
+(`activities`, cada uma com `id`, `activity` e `assignments`). Cada atividade
+deve possuir exatamente um A e pelo menos um R, com uma marcação R/A/C/I por
+papel. IDs e papéis devem ser únicos. O status inicial é `proposed`;
+`approved` exige `approved_by` e `approval_ref`, fornecidos por responsável
+autorizado. A ferramenta valida a estrutura, não verifica aprovação externa.
+
+O workflow passa a matriz em `--raci quality/raci.json`. Em execução local
+pode-se indicar outra matriz aprovada. Se faltar ou for inválida, o relatório
+não inventa atribuições e sinaliza necessidade de revisão. A matriz é publicada
+no HTML e JSON do relatório executivo; os papéis sugeridos nas recomendações
+são orientações complementares, não atribuições formais. Não são enviados
+avisos nem realizadas alterações automáticas em tickets ou permissões.
+
+### Gestão de dados de teste (Test Data Management)
+
+O catálogo `quality/test-data-catalog.json` registra metadados de dados de teste
+identificados através da leitura dos scripts desta suite: seis conjuntos de dados
+e dez specs de referência. Não armazena os valores dos campos, credenciais,
+números de cartão, logs ou dados pessoais. A classificação é uma proposta
+a confirmar com o responsável de QA; não é certificação de anonimização.
+
+Cada conjunto descreve a finalidade, origem (arquivo gerador, entrada definida
+no cenário ou catálogo público de demonstração), campos necessários, condição,
+preparação e limpeza por spec, papel responsável, revisão e expiração opcional.
+As quatro abordagens de criação são declaradas por campo:
+- `constant`: valores fixados no código/cenário (por exemplo, termo de pesquisa).
+- `fabricated`: dados gerados dinamicamente (por exemplo, e-mail sintético).
+- `time_sensitive`: dados dependentes do tempo (e-mail com timestamp, ano de expiração).
+- `pre_existing`: dados já existentes no ambiente (produto do catálogo de demonstração).
+Um campo pode utilizar mais de uma abordagem. Contas que precisam existir antes
+do teste são preparadas por API conforme o cenário; não se deve usar dados reais.
+A classificação `unassessed` está disponível quando não houver evidência.
+
+O catálogo inicial referencia `cypress/utils/user.js`, `cypress/utils/payment.js`,
+as funções de cadastro, login, compra, produto, inscrição e preparação de contas.
+A limpeza de inscrições e pedidos não foi comprovada e requer revisão.
+Não há cenário de cartão inválido implementado apenas por constar no material de
+referência; deve ser planejado e aprovado antes de ser incluído na suíte.
+
+A auditoria `--test-data-catalog quality/test-data-catalog.json` compara os
+caminhos do catálogo com o snapshot Git, indica arquivos alterados, fontes
+ausentes, specs sem mapeamento, mudanças em fixtures/utils sem cadastro, expiração
+declarada e revisão pendente (30 dias como política inicial ajustável).
+Gera `test-data-assessment.json` e inclui o resumo no relatório executivo.
+Não lê valores das fontes, não cria nem exclui dados e não comprova prontidão
+do ambiente, disponibilidade real ou integridade dos dados em execução.
+Revisar o catálogo antes de compartilhá-lo; não incluir segredos ou dados reais
+nos metadados. Datas de revisão/expiração não confirmadas permanecem null.
+
+#### Riscos de utilização simultânea dos dados de teste
+
+O catálogo inclui metadados opcionais `concurrency` para cada conjunto:
+`reuse` (one_time/reusable/unknown), `state`
+(temporary/shared_external/read_only/unknown), `isolation`
+(per_test_generated/shared_constant/shared_external/unknown),
+`assertion_dependency` (true/false/null) e `recommended_control`.
+
+O relatório sinaliza os três riscos: restrições de uso único ou reutilização,
+estado temporário/compartilhado e impacto nas assertivas. Pares de specs que
+referenciam o mesmo conjunto são candidatos à revisão, não evidência de que
+usaram o mesmo registro ou executaram simultaneamente. Quando não há evidência
+sobre reutilização, o campo fica desconhecido; quando há controle declarado,
+ainda é necessária revisão (`declared_control_review`).
+
+A recomendação é usar identidades exclusivas por cenário, preparar e limpar
+somente dados pertencentes à execução, verificar regras de consumo único,
+isolar recursos mutáveis, usar snapshots de valores em assertivas e revisar
+dependências externas. A origem dos dados e as estratégias declaradas não
+comprovam isolamento entre workers. O coletor não cria reservas, locks nem
+habilita execução paralela. Essas capacidades exigem estratégia de ambiente
+e validação de integração específica.
+
+### Restauração e validação do banco de dados de teste
+
+O ambiente público de demonstração não fornece acesso autorizado ao banco
+de dados. A política `quality/database-lifecycle.json` documenta as cinco
+etapas (momento da restauração, backup inicial, automação, limpeza e validação)
+e distingue limpeza de contas por API, identificada no código, de restauração
+integral do banco. A limpeza completa de pedidos e inscrições não foi verificada.
+
+A referência executável `scripts/quality_database_lifecycle.py` demonstra
+as cinco etapas em SQLite local descartável: cria seu próprio diretório temporário,
+cria registros sintéticos, usa a API de backup SQLite, modifica o estado de teste,
+restaura o backup antes/depois de cenários simulados, valida o conteúdo e
+`PRAGMA integrity_check` e remove o diretório que criou. Não aceita caminho
+de banco, endereço, credencial ou SQL de terceiros. O argumento de saída é
+somente o arquivo de evidência JSON. Não conecta a qualquer banco de aplicação.
+
+A pipeline executa a demonstração e produz `db-restore-demo.json`, identificado
+por commit e execução. A auditoria valida a identidade da evidência e gera
+`database-lifecycle-assessment.json`, incluindo o resultado no relatório
+executivo. Falha da demonstração preserva o estado de falha do passo; ausência
+ou evidência incompatível não é interpretada como sucesso.
+
+Uma restauração real deve ocorrer apenas em ambiente de teste autorizado,
+com backup validado, isolamento, aprovação do responsável pelo banco e
+verificação de integridade funcional pós-restauração. Não confundir o teste
+do mecanismo SQLite com validação de RTO/RPO, backup real, recuperação de
+dados de negócio ou prova de prontidão de release.
+
+### Ferramentas de gestão de dados de teste (avaliação de provedores)
+
+O registro `quality/test-data-providers.json` lista referências fornecidas no
+material de estudo: GenRocket, DATPROF, IBM InfoSphere Optim, Informatica e
+Delphix. Todas começam como candidatas **não avaliadas**. A lista não afirma
+funcionalidades, disponibilidade comercial, licenças ou contratação.
+Nenhum SDK, conector, credencial ou serviço externo é utilizado.
+
+O relatório `tdm-provider-assessment.json` dispõe de critérios comuns:
+geração sintética, mascaramento/privacidade, subconjuntos/provisionamento,
+atualização/restauração, isolamento paralelo, integração CI/CD e governança.
+Em cada critério, uma avaliação declara `observed_support`, `observed_gap`
+ou `not_applicable`, com `source_ref` e `reviewer`. Se não houver evidência,
+permanece `not_assessed`. O status `approved_for_evaluation` requer uma
+referência de aprovação; não autoriza compra, integração ou uso em produção.
+A avaliação estrutural não comprova os resultados registrados pelo responsável.
+
+A referência nativa já existente (Cypress/Python/SQLite) é apresentada
+separadamente do catálogo de fornecedores. O resultado da demonstração
+SQLite é obtido de evidência da execução, quando disponível. Mascaramento
+real, provisionamento externo e reserva paralela não estão implementados.
+O objetivo é permitir uma futura seleção e prova de valor baseadas em
+requisitos, segurança, licenciamento, evidência e autorização do projeto,
+sem dependência obrigatória de fornecedor.
+
+### Gestão de mocks e mapeamento de dependências
+
+O catálogo `quality/mock-catalog.json` registra candidatos à análise com
+referências ao código, tipo de dependência, controle direto da equipe,
+impacto potencial, necessidade de mock e evidências requeridas. As referências
+identificadas incluem API de contas, UI de autenticação, produtos, checkout,
+inscrição e ambiente público. O banco externo é uma fronteira não verificada;
+não se presume que exista um conector de banco ou provedor de pagamento
+independente. Nenhum mock de aplicação real está configurado.
+
+A auditoria também usa `git grep` apenas para localizar nomes de arquivos
+com padrões de chamadas HTTP, configuração, interceptação ou conexão.
+Ela compara os caminhos com o catálogo, aponta candidatos sem mapeamento e
+referências afetadas por mudanças. Essa descoberta é heurística, não exaustiva:
+dependências indiretas, dinâmicas e serviços remotos precisam de revisão humana.
+O relatório não exporta trechos de código, URLs detectadas, payloads ou segredos.
+
+A demonstração `scripts/quality_mock_management.py` abre um servidor HTTP
+apenas em loopback, porta efêmera, com rotas sintéticas fixas e sem encaminhar
+chamadas. Valida sucesso HTTP 200, indisponibilidade HTTP 503, divergência de
+contrato (HTTP 200 com resposta incompatível) e rota desconhecida HTTP 404.
+A evidência `mock-demo.json` pertence ao commit/execução especificados, e a
+auditoria valida essa identidade. O arquivo `mock-assessment.json` consolida
+o catálogo e a evidência; o relatório executivo os apresenta separadamente
+dos testes Cypress reais. A demonstração não comprova timeout, integração
+de terceiros ou comportamento do sistema real e não modifica a suíte E2E.
+Mocks reais exigem contrato autorizado, cobertura de casos de erro, revisão
+de versão, isolamento, e validação periódica contra a dependência real.
+
+#### Processo de criação, responsabilidade e log dos mocks
+
+A referência `quality/mock-contracts.json` registra as etapas do processo:
+identificar requisição HTTP, definir comportamento esperado, implementar
+mock, testar e documentar/versionar. A configuração descreve método GET,
+rota sintética, status HTTP, corpo fictício, classificação esperada e
+identificador do teste, com versão de fixture. O script valida a correspondência
+exata entre contrato e implementação; divergências são rejeitadas.
+A versão inicial é 1.0.0. A responsabilidade proposta pela criação e manutenção
+pertence ao QA ou desenvolvedor proprietário do teste, conforme o acordo
+do time; não há atribuição automática a pessoas nem aprovação de contratos reais.
+
+O log `mock-usage.json` registra eventos efetivamente servidos pelo mock local:
+identificador do mock, método, endpoint sintético, status HTTP, corpo fictício
+da resposta, horário UTC, identificador do teste e versão do contrato.
+É associado ao commit e à execução. Cada check aprovado exige um evento
+compatível; uso sem identificação, duplicado, corpo divergente ou log
+ausente não comprova aprovação. Somente os quatro payloads sintéticos
+fixos são permitidos: nenhum corpo real, credencial, cabeçalho arbitrário,
+query string ou URL externa é exportado. A auditoria incorpora a evidência
+validada e o relatório executivo apresenta a rastreabilidade do uso.
+
+Manter contratos reais requer revisão do proprietário do teste e do
+responsável pela API, registro das mudanças de versão e revalidação contra
+as dependências autorizadas. Os contratos e logs aqui são exclusivamente
+da demonstração local e não substituem evidências E2E.
+
+#### Evolução de contratos e mocks orientados a dados
+
+O contrato sintético `quality/data-driven-mock-contract.json` descreve uma
+requisição POST local com categoria de cliente fictícia. O mock implementado
+em `scripts/quality_data_driven_mock.py` responde de forma diferente a VIP e
+cliente comum, rejeitando categoria desconhecida ou ausente (HTTP 400).
+São usados apenas os quatro inputs e respostas sintéticas aprovados no
+exemplo, sem encaminhar dados a serviços externos. A expectativa do consumidor
+vem do arquivo de contrato, enquanto a lógica do provedor sintético é
+implementada separadamente. O teste usa HTTP loopback real e compara status
+e corpo; uma divergência reprova a demonstração. A evidência registra versão,
+hash do contrato, commit e ID de execução, sem dados de clientes reais.
+
+A auditoria gera `mock-contract-drift-assessment.json`: mudanças nos arquivos
+referenciados pelo catálogo e nos contratos/implementações dos mocks são
+sinais para revisão de QA e Development. Caminhos não mapeados também
+permanecem como candidatos. Não comprovam mudança de API externa.
+A atualização de mocks requer revisão dos contratos do consumidor e
+fornecedor, coordenação com respectivos responsáveis e validação de integração
+no ambiente autorizado. Não existe teste de contrato real do fornecedor nesta
+versão; a demonstração comprova apenas comparação contra o provedor sintético.
+
+### Provas de conceito e seleção de ferramentas
+
+`quality/tool-poc.json` define um protocolo inicial proposto de PoC para
+automação web E2E com cenários equivalentes de autenticação válida e inválida.
+Cypress é a ferramenta em uso no repositório; Playwright é candidato de
+avaliação. A escolha deve considerar aplicação, integração, experiência da
+equipe, cobertura, manutenibilidade, CI/CD, segurança/privacidade e licenciamento/
+custo. Cada avaliação requer status, referência de evidência, responsável e
+ID de execução; sem evidência permanece não avaliada. Não há benchmark
+comparativo executado, nem adoção de novo framework ou ranking automático.
+
+A pipeline gera `tool-poc-assessment.json` e disponibiliza a matriz no relatório
+executivo. O proprietário da avaliação deve executar a PoC em ambiente
+controlado com cenários equivalentes, versões, critérios e dados aprovados,
+registrar resultados e discutir trade-offs antes de decidir a ferramenta.
+
+#### Recomendação contextual baseada em evidências
+
+O protocolo de PoC agora inclui as quatro perguntas: por que avaliar,
+o que alcançar, como medir sucesso e quais pré-requisitos existem.
+O contexto declara tipo de aplicação, escopo de teste, ferramenta atual,
+pesos de critérios e restrições obrigatórias. A referência inicial usa
+pesos iguais e exige adequação à aplicação, integração, cobertura e segurança;
+esses são critérios propostos e ajustáveis por projeto.
+
+A avaliação `quality_tool_selection.py` só usa registros atribuíveis ao
+mesmo `context_id`; critérios ativos sem evidência ou não aplicáveis
+permanecem pendentes. Um candidato que falha em requisito obrigatório é
+eliminado. Candidatos completamente avaliados recebem pontuação de política
+(ponderação de critérios atendidos, não métrica de produtividade). Se houver
+empate, recomenda discussão; se houver evidência incompleta, propõe a PoC
+necessária ou continuidade provisória da ferramenta em uso, sem afirmar
+superioridade. Para o contexto de referência, Cypress permanece provisional
+enquanto a comparação com Playwright não for executada.
+
+#### Ciclo de execução da prova de conceito
+
+O plano contextual contém sete marcos: ideia, sucesso, recursos, cronograma,
+construção/teste do protótipo, avaliação/melhoria e apresentação. Cada marco
+contém ação, papel sugerido, status, responsável, data prevista e evidência
+quando fornecidos. O plano inclui os critérios ainda não comprovados
+por candidato e um checklist de apresentação (objetivo, cenário, evidência,
+limitações, comparação e próximos passos).
+
+O contexto aceita `poc_resources` (resource, availability, owner) e
+`poc_progress` por ID de etapa (status, owner, due_on, evidence_ref,
+reviewer). Disponibilidade confirmada exige responsável; conclusão
+de etapa exige responsável, referência de evidência e revisor.
+Etapas fora de sequência são sinalizadas para revisão. A matriz inicial
+planeja a PoC Cypress/Playwright, sem inventar disponibilidade de recursos,
+cronograma, ou declarar marco concluído. O plano aparece no relatório
+executivo e no artefato JSON da avaliação contextual.
+
+#### Governança RACI: responsabilidades, decisão e comunicação
+
+A auditoria emite `raci-governance.json` com verificação estrutural e roteiro
+por atividade: R executa, A aprova, C é consultado antes da decisão e I recebe
+a informação depois da decisão. Uma atividade sem R ou A, com múltiplos A,
+atribuições ausentes ou inválidas é sinalizada. Múltiplos R são possíveis
+em trabalho colaborativo, mas geram sinal para esclarecer a divisão de
+tarefas e evitar duplicidade. A matriz original não é modificada nem
+automaticamente aprovada.
+
+Também contabiliza a distribuição de R/A/C/I por papel apenas quando a matriz
+é estruturalmente válida. Se mais da metade das atividades concentra A em um
+único papel, recomenda revisão de capacidade/delegação (regra inicial de
+revisão, não uma métrica de atraso). O roteiro não envia notificações, não
+atribui pessoas nem prova gargalos, sobrecarga ou redução de reuniões.
+O objetivo é tornar responsabilidades e rotas de comunicação claras,
+mantendo essas decisões com os responsáveis do projeto.
+
+#### Referência RACI para automação com GenAI
+
+A segunda matriz, `quality/raci-genai-reference.json`, preserva as quatro
+atividades e os quatro papéis da referência fornecida pelo autor; não
+substitui a matriz operacional de automação. A criação de scripts com GenAI
+e a análise de falsos positivos têm R, C e I, mas não possuem A.
+A validação as marca como lacunas de responsabilidade final e não atribui
+automaticamente aprovador. As duas outras atividades explicitam Gerente de
+QA como A. Sugere-se discutir com QA Lead/Gerente de QA e arquitetura
+qual papel deve assumir a responsabilidade final nas atividades pendentes.
+
+A opção `--genai-raci-reference` produz `genai-raci-governance.json` e
+apresenta a referência em seção própria no relatório executivo. As lacunas
+sinalizam revisão, sem alterar a matriz principal, aprovar automaticamente
+scripts gerados por IA ou emitir notificação. A referência é uma proposta
+do material fornecido e não uma matriz operacional aprovada.

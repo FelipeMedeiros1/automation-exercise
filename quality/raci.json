@@ -1,0 +1,90 @@
+{
+  "schema": "qa-raci/v1",
+  "status": "proposed",
+  "roles": [
+    "Dev",
+    "QA",
+    "Gerente",
+    "DevOps",
+    "Stakeholders"
+  ],
+  "activities": [
+    {
+      "id": "test_planning",
+      "activity": "Planejamento de testes automatizados",
+      "assignments": {
+        "Dev": "R",
+        "QA": "A",
+        "Gerente": "C",
+        "DevOps": "I",
+        "Stakeholders": "I"
+      }
+    },
+    {
+      "id": "test_script_creation",
+      "activity": "Criação dos scripts de teste automatizado",
+      "assignments": {
+        "Dev": "R",
+        "QA": "C",
+        "Gerente": "A",
+        "DevOps": "I",
+        "Stakeholders": "I"
+      }
+    },
+    {
+      "id": "test_execution",
+      "activity": "Execução dos testes automatizados",
+      "assignments": {
+        "Dev": "C",
+        "QA": "R",
+        "Gerente": "I",
+        "DevOps": "A",
+        "Stakeholders": "I"
+      }
+    },
+    {
+      "id": "test_result_analysis",
+      "activity": "Análise dos resultados dos testes",
+      "assignments": {
+        "Dev": "I",
+        "QA": "R",
+        "Gerente": "A",
+        "DevOps": "I",
+        "Stakeholders": "C"
+      }
+    },
+    {
+      "id": "test_script_maintenance",
+      "activity": "Manutenção de scripts de teste automatizado",
+      "assignments": {
+        "Dev": "R",
+        "QA": "C",
+        "Gerente": "A",
+        "DevOps": "I",
+        "Stakeholders": "I"
+      }
+    },
+    {
+      "id": "test_performance_reporting",
+      "activity": "Criação de relatórios de desempenho dos testes",
+      "assignments": {
+        "Dev": "C",
+        "QA": "A",
+        "Gerente": "R",
+        "DevOps": "I",
+        "Stakeholders": "I"
+      }
+    },
+    {
+      "id": "test_update_on_code_change",
+      "activity": "Atualização de testes automatizados com mudanças no código",
+      "assignments": {
+        "Dev": "R",
+        "QA": "C",
+        "Gerente": "A",
+        "DevOps": "I",
+        "Stakeholders": "I"
+      }
+    }
+  ]
+}

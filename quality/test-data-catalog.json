@@ -1,0 +1,333 @@
+{
+  "schema": "qa-test-data/v1",
+  "datasets": [
+    {
+      "id": "synthetic-account",
+      "purpose": "Synthetic registration and account data",
+      "source_kind": "synthetic_generator",
+      "classification": "synthetic",
+      "owner_role": "QA (proposed)",
+      "source_paths": [
+        "cypress/utils/user.js",
+        "cypress/modules/cadastro/function.js",
+        "cypress/modules/login/function.js",
+        "cypress/modules/compra/function.js",
+        "cypress/requests/accounts.js"
+      ],
+      "fields": [
+        "name",
+        "email",
+        "password",
+        "title",
+        "birth_date",
+        "birth_month",
+        "birth_year",
+        "firstname",
+        "lastname",
+        "company",
+        "address1",
+        "address2",
+        "country",
+        "state",
+        "city",
+        "zipcode",
+        "mobile_number"
+      ],
+      "requirements": [
+        {
+          "spec": "cypress/e2e/register-user.js",
+          "condition": "New account; unique generated email",
+          "preparation": "Create via UI using generated user",
+          "cleanup": "Delete via UI"
+        },
+        {
+          "spec": "cypress/e2e/login-user.js",
+          "condition": "Existing account with valid credentials",
+          "preparation": "Generate user and prepare account via API",
+          "cleanup": "Delete account in flow and fallback cleanup in afterEach"
+        },
+        {
+          "spec": "cypress/e2e/logout-user.js",
+          "condition": "Existing account with valid credentials",
+          "preparation": "Generate user and prepare account via API",
+          "cleanup": "Cleanup via afterEach"
+        },
+        {
+          "spec": "cypress/e2e/register-existing-user.js",
+          "condition": "Email already registered",
+          "preparation": "Generate user and create via API before test",
+          "cleanup": "Cleanup via afterEach"
+        },
+        {
+          "spec": "cypress/e2e/order-register-before-checkout.js",
+          "condition": "New account and checkout address",
+          "preparation": "Generate user before test; create via UI",
+          "cleanup": "Delete in flow and fallback cleanup in afterEach"
+        },
+        {
+          "spec": "cypress/e2e/order-login-before-checkout.js",
+          "condition": "Existing account and checkout address",
+          "preparation": "Generate user and create via API before test",
+          "cleanup": "Delete in flow and fallback cleanup in afterEach"
+        }
+      ],
+      "reviewed_on": null,
+      "expires_on": null,
+      "creation_approaches": {
+        "constant": [
+          "name",
+          "password",
+          "title",
+          "birth_date",
+          "birth_month",
+          "birth_year",
+          "firstname",
+          "lastname",
+          "company",
+          "address1",
+          "address2",
+          "country",
+          "state",
+          "city",
+          "zipcode",
+          "mobile_number"
+        ],
+        "fabricated": [
+          "email"
+        ],
+        "time_sensitive": [
+          "email"
+        ]
+      },
+      "concurrency": {
+        "reuse": "unknown",
+        "state": "temporary",
+        "isolation": "per_test_generated",
+        "assertion_dependency": true,
+        "recommended_control": "Generate isolated account per scenario; reserve unique identities in parallel execution; preserve cleanup ownership and account-state assertions."
+      }
+    },
+    {
+      "id": "invalid-login",
+      "purpose": "Negative authentication input",
+      "source_kind": "synthetic_generator",
+      "classification": "synthetic",
+      "owner_role": "QA (proposed)",
+      "source_paths": [
+        "cypress/utils/user.js",
+        "cypress/modules/login/function.js"
+      ],
+      "fields": [
+        "email",
+        "password"
+      ],
+      "requirements": [
+        {
+          "spec": "cypress/e2e/login-invalid-user.js",
+          "condition": "Generated email and intentionally invalid credentials",
+          "preparation": "Generate user with invalid password override; do not create account",
+          "cleanup": "No account created by this scenario"
+        }
+      ],
+      "reviewed_on": null,
+      "expires_on": null,
+      "creation_approaches": {
+        "constant": [
+          "password"
+        ],
+        "fabricated": [
+          "email"
+        ],
+        "time_sensitive": [
+          "email"
+        ]
+      },
+      "concurrency": {
+        "reuse": "unknown",
+        "state": "unknown",
+        "isolation": "per_test_generated",
+        "assertion_dependency": true,
+        "recommended_control": "Use unique generated identity and avoid shared registered account state; verify negative credential condition per scenario."
+      }
+    },
+    {
+      "id": "checkout-payment",
+      "purpose": "Fictitious payment input for demo checkout",
+      "source_kind": "synthetic_generator",
+      "classification": "synthetic",
+      "owner_role": "QA (proposed)",
+      "source_paths": [
+        "cypress/utils/payment.js",
+        "cypress/modules/compra/function.js"
+      ],
+      "fields": [
+        "nome",
+        "numero",
+        "cvc",
+        "mes",
+        "ano"
+      ],
+      "requirements": [
+        {
+          "spec": "cypress/e2e/order-register-before-checkout.js",
+          "condition": "Demo payment input; expiration year derived from current date",
+          "preparation": "Generate payment during checkout",
+          "cleanup": "No explicit payment cleanup verified; account cleanup separate"
+        },
+        {
+          "spec": "cypress/e2e/order-login-before-checkout.js",
+          "condition": "Demo payment input; expiration year derived from current date",
+          "preparation": "Generate payment during checkout",
+          "cleanup": "No explicit payment cleanup verified; account cleanup separate"
+        }
+      ],
+      "reviewed_on": null,
+      "expires_on": null,
+      "creation_approaches": {
+        "constant": [
+          "nome",
+          "numero",
+          "cvc",
+          "mes"
+        ],
+        "time_sensitive": [
+          "ano"
+        ]
+      },
+      "concurrency": {
+        "reuse": "unknown",
+        "state": "unknown",
+        "isolation": "shared_constant",
+        "assertion_dependency": true,
+        "recommended_control": "Confirm demo payment reuse rules; if single-use, allocate isolated test tokens per execution; never use real payment data."
+      }
+    },
+    {
+      "id": "demo-product",
+      "purpose": "Product selected from public demo catalog at runtime",
+      "source_kind": "public_demo_runtime",
+      "classification": "public_demo",
+      "owner_role": "QA (proposed)",
+      "source_paths": [
+        "cypress/modules/produtos/function.js",
+        "cypress/modules/compra/function.js"
+      ],
+      "fields": [
+        "name",
+        "price",
+        "product_path"
+      ],
+      "requirements": [
+        {
+          "spec": "cypress/e2e/products-details.js",
+          "condition": "At least one displayed product",
+          "preparation": "Read first displayed product name, price and path",
+          "cleanup": "No test data deletion required for read-only query"
+        },
+        {
+          "spec": "cypress/e2e/order-register-before-checkout.js",
+          "condition": "At least one displayed product",
+          "preparation": "Read selected product name and price for cart assertion",
+          "cleanup": "Account cleanup separate; order cleanup not verified"
+        },
+        {
+          "spec": "cypress/e2e/order-login-before-checkout.js",
+          "condition": "At least one displayed product",
+          "preparation": "Read selected product name and price for cart assertion",
+          "cleanup": "Account cleanup separate; order cleanup not verified"
+        }
+      ],
+      "reviewed_on": null,
+      "expires_on": null,
+      "creation_approaches": {
+        "pre_existing": [
+          "name",
+          "price",
+          "product_path"
+        ]
+      },
+      "concurrency": {
+        "reuse": "unknown",
+        "state": "shared_external",
+        "isolation": "shared_external",
+        "assertion_dependency": true,
+        "recommended_control": "Select and validate a product snapshot per scenario; review availability, pricing and stock changes; isolate mutable purchases where supported."
+      }
+    },
+    {
+      "id": "product-search",
+      "purpose": "Search term defined by scenario",
+      "source_kind": "static_scenario_input",
+      "classification": "public_demo",
+      "owner_role": "QA (proposed)",
+      "source_paths": [
+        "cypress/e2e/search-products.js",
+        "cypress/modules/produtos/function.js"
+      ],
+      "fields": [
+        "search_term"
+      ],
+      "requirements": [
+        {
+          "spec": "cypress/e2e/search-products.js",
+          "condition": "Searchable product term",
+          "preparation": "Supply scenario argument to product search",
+          "cleanup": "Read-only query"
+        }
+      ],
+      "reviewed_on": null,
+      "expires_on": null,
+      "creation_approaches": {
+        "constant": [
+          "search_term"
+        ]
+      },
+      "concurrency": {
+        "reuse": "reusable",
+        "state": "read_only",
+        "isolation": "shared_constant",
+        "assertion_dependency": true,
+        "recommended_control": "Keep scenario input read-only and validate search results against current catalog; avoid changing shared products."
+      }
+    },
+    {
+      "id": "subscription-email",
+      "purpose": "Generated synthetic subscription email",
+      "source_kind": "synthetic_generator",
+      "classification": "synthetic",
+      "owner_role": "QA (proposed)",
+      "source_paths": [
+        "cypress/utils/user.js",
+        "cypress/modules/inscricao/function.js"
+      ],
+      "fields": [
+        "email"
+      ],
+      "requirements": [
+        {
+          "spec": "cypress/e2e/subscription-home.js",
+          "condition": "Unique generated email",
+          "preparation": "Generate email during scenario and submit subscription",
+          "cleanup": "Subscription cleanup not verified; requires review"
+        }
+      ],
+      "reviewed_on": null,
+      "expires_on": null,
+      "creation_approaches": {
+        "fabricated": [
+          "email"
+        ],
+        "time_sensitive": [
+          "email"
+        ]
+      },
+      "concurrency": {
+        "reuse": "unknown",
+        "state": "temporary",
+        "isolation": "per_test_generated",
+        "assertion_dependency": true,
+        "recommended_control": "Generate unique email per execution, verify subscription precondition and cleanup/retention policy; avoid reusing a subscribed identity."
+      }
+    }
+  ]
+}

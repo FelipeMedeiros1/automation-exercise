@@ -1,0 +1,52 @@
+{
+  "schema": "qa-mock-contracts/v1",
+  "fixture_version": "1.0.0",
+  "owner_role": "QA_or_Developer_test_owner",
+  "review_status": "proposed",
+  "contracts": [
+    {
+      "id": "success",
+      "method": "GET",
+      "endpoint": "/mock/success",
+      "http_status": 200,
+      "synthetic_response": {
+        "status": "available"
+      },
+      "expected_classification": "available",
+      "test_id": "mock-demo::success"
+    },
+    {
+      "id": "service_unavailable",
+      "method": "GET",
+      "endpoint": "/mock/service_unavailable",
+      "http_status": 503,
+      "synthetic_response": {
+        "error": "dependency_unavailable"
+      },
+      "expected_classification": "dependency_unavailable",
+      "test_id": "mock-demo::service_unavailable"
+    },
+    {
+      "id": "invalid_response",
+      "method": "GET",
+      "endpoint": "/mock/invalid_response",
+      "http_status": 200,
+      "synthetic_response": {
+        "unexpected": true
+      },
+      "expected_classification": "contract_mismatch",
+      "test_id": "mock-demo::invalid_response"
+    },
+    {
+      "id": "unknown_route",
+      "method": "GET",
+      "endpoint": "/unregistered",
+      "http_status": 404,
+      "synthetic_response": {
+        "error": "not_found"
+      },
+      "expected_classification": "unexpected_status",
+      "test_id": "mock-demo::unknown_route"
+    }
+  ]
+}
