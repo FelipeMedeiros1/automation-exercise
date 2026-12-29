@@ -76,6 +76,7 @@ def build_report(run, audit, suite_outcome="unknown", history=(), raci=None):
             "trends": groups, "actions": [{"action": a, "suggested_role": r} for a, r in actions],
             "roles": [{"role": r, "responsibility": d} for r, d in ROLES],
             "raci": responsibility_matrix,
+            "raci_governance": audit.get("raci_governance"),
             "test_data": data,
             "database_lifecycle": db,
             "tdm_providers": audit.get("tdm_providers"),
@@ -160,6 +161,14 @@ def html_report(report):
                          (row["activity"], *(row["assignments"][role] for role in raci["roles"]))
                          for row in raci["activities"]])
                      + '<p>' + ' · '.join(e(v) for v in raci["legend"].values()) + '</p>')
+    governance = report.get("raci_governance")
+    if governance:
+        raci_html += '<h4>Roteiro de decisão e comunicação</h4>'
+        raci_html += table(("Atividade", "Executa", "Aprova", "Consultar antes de decidir", "Informar após decisão"),
+                           [(r["activity"], ", ".join(r["execute"]), r["approve"], ", ".join(r["consult_before_decision"]),
+                             ", ".join(r["inform_after_decision"])) for r in governance["activities"] or []])
+        raci_html += '<p>Validação estrutural: ' + e(governance["validation_status"]) + '. Sinais para revisão: ' + e(len(governance["review_signals"])) + '.</p>'
+        raci_html += '<p><a href="raci-governance.json">Alertas de responsabilidade e concentração de aprovação</a></p>'
     data = report.get("test_data")
     data_html = '<p>Catálogo de dados não disponível.</p>'
     if data:
