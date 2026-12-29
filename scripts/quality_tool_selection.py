@@ -1,6 +1,76 @@
 """Context-aware tool recommendation: deterministic policy, not vendor claims."""
+from datetime import date
+
 CRITERIA = ("application_fit", "integration_fit", "team_experience", "test_coverage",
             "maintainability", "ci_execution", "security_privacy", "licensing_cost")
+
+
+POC_STAGES = (
+    ("define_idea", "Defina a ideia do projeto", "Document purpose, scope and expected value.", "QA Lead / Product Owner"),
+    ("define_success", "Defina o sucesso", "Approve acceptance criteria, baseline and measurement method.", "QA Lead / Stakeholders"),
+    ("list_resources", "Faça uma lista de recursos", "Confirm people, access, test data, tools, environment and licensing.", "QA / DevOps / Delivery Lead"),
+    ("create_schedule", "Crie um cronograma", "Estimate effort, dependencies and dates with owners.", "Delivery Lead / QA Lead"),
+    ("build_and_test", "Construa e teste o protótipo", "Run equivalent controlled scenarios and retain evidence.", "QA / Development"),
+    ("evaluate_improve", "Avalie e melhore", "Compare outcomes, investigate gaps and repeat approved changes.", "QA Lead / Test Owner"),
+    ("present_poc", "Apresente a prova de conceito", "Present scope, evidence, limitations and recommendation for decision.", "QA Lead / Stakeholders"),
+)
+
+
+def plan_lifecycle(context, candidates, unresolved, decision):
+    """Construct a proposed plan; only owner-supplied evidence can mark stages complete."""
+    progress = context.get("poc_progress", {})
+    if not isinstance(progress, dict) or not set(progress) <= {x[0] for x in POC_STAGES}:
+        raise ValueError("POC progress must reference known stages")
+    steps = []
+    seen_incomplete = False
+    for step_id, title, action, role in POC_STAGES:
+        provided = progress.get(step_id, {})
+        if not isinstance(provided, dict) or not set(provided) <= {"status", "owner", "due_on", "evidence_ref", "reviewer"}:
+            raise ValueError("invalid POC stage metadata")
+        state = provided.get("status", "planned")
+        if state not in ("planned", "in_progress", "blocked", "completed"):
+            raise ValueError("invalid POC stage status")
+        for field in ("owner", "evidence_ref", "reviewer"):
+            if provided.get(field) is not None and (not isinstance(provided[field], str) or not provided[field].strip()):
+                raise ValueError("POC stage attribution must be nonempty text or null")
+        due = provided.get("due_on")
+        if due is not None:
+            if not isinstance(due, str):
+                raise ValueError("POC milestone date must be ISO date or null")
+            date.fromisoformat(due)
+        if state == "completed" and not all(provided.get(k) for k in ("owner", "evidence_ref", "reviewer")):
+            raise ValueError("completed POC stage requires owner, evidence reference and reviewer")
+        alerts = []
+        if due is None:
+            alerts.append("schedule_not_confirmed")
+        if state == "completed" and seen_incomplete:
+            alerts.append("earlier_stage_not_completed_review_sequence")
+        if state != "completed":
+            seen_incomplete = True
+        steps.append({"id": step_id, "title": title, "action": action, "suggested_role": role,
+                      "status": state, "owner": provided.get("owner"), "due_on": due,
+                      "evidence_ref": provided.get("evidence_ref"), "reviewer": provided.get("reviewer"),
+                      "alerts": alerts})
+    resources = context.get("poc_resources", [])
+    if not isinstance(resources, list) or any(not isinstance(r, dict) or set(r) != {"resource", "availability", "owner"}
+            or not isinstance(r["resource"], str) or not r["resource"].strip()
+            or r["availability"] not in ("confirmed", "pending", "unavailable")
+            or (r["owner"] is not None and (not isinstance(r["owner"], str) or not r["owner"].strip()))
+            or (r["availability"] == "confirmed" and not r["owner"]) for r in resources):
+        raise ValueError("invalid POC resource list; confirmed resources require owner")
+    return {"schema": "qa-poc-lifecycle-plan/v1", "context_id": context["context_id"],
+            "idea": {"why": context["why"], "goal": context["goal"], "scope": context["test_scope"]},
+            "success_criteria": context["success_criteria"], "prerequisites": context["prerequisites"],
+            "resources": resources, "resource_checklist": ["authorized environment", "test data", "people and skills",
+                                                          "tool versions and licensing", "CI/CD access", "evidence storage"],
+            "stages": steps, "candidates": [r["id"] for r in candidates],
+            "tests_to_plan": [{"candidate": r["id"], "criteria": r["missing_criteria"]} for r in unresolved],
+            "current_recommendation": decision,
+            "presentation_checklist": ["problem and objective", "controlled scenario and criteria", "actual evidence and limitations",
+                                       "comparison and trade-offs", "recommendation and next steps"],
+            "limitations": ["Dates and owners are not invented; unspecified values remain null.",
+                            "Stage completion is reviewer-supplied, not independently verified.",
+                            "A plan or policy score is not completed prototype execution or approval."]}
 
 
 def recommend(context, candidates):
@@ -79,6 +149,7 @@ def recommend(context, candidates):
     return {"schema": "qa-contextual-tool-recommendation/v1", "context_id": context["context_id"],
             "context": {k: context[k] for k in required}, "weights": weights, "mandatory": mandatory,
             "decision": decision, "recommended_candidate_ids": winners,
+            "poc_lifecycle": plan_lifecycle(context, rows, unresolved, decision),
             "candidates": rows, "poc_plan": [{"candidate": r["id"], "criteria_to_validate": r["missing_criteria"]}
                                             for r in unresolved],
             "limitations": ["Scores are policy-weighted criterion fulfillment, not productivity metrics.",
