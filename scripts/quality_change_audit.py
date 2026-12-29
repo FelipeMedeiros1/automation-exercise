@@ -8,7 +8,7 @@ from quality_risk import assess_risks
 from quality_maintenance import maintenance_plan
 from quality_insights import validate_run
 from quality_executive_report import build_report, html_report, job_summary
-from quality_raci import validate_raci
+from quality_raci import validate_raci, assess_governance
 from quality_test_data import assess_test_data
 from quality_database_lifecycle import assess_lifecycle
 from quality_tdm_providers import assess_providers
@@ -265,6 +265,9 @@ def main():
     (args.output / "mock-contract-drift-assessment.json").write_text(json.dumps(mock_drift, indent=2) + "\n")
     (args.output / "tool-poc-assessment.json").write_text(json.dumps(poc, indent=2) + "\n")
     raci = safe_read(args.raci, "RACI")
+    governance = assess_governance(raci)
+    payload["raci_governance"] = governance
+    (args.output / "raci-governance.json").write_text(json.dumps(governance, indent=2) + "\n")
     try:
         validate_raci(raci)
     except (ValueError, TypeError, KeyError):
