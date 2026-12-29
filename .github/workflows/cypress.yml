@@ -87,6 +87,14 @@ jobs:
             --usage-output cypress/reports/quality/mock-usage.json \
             --output cypress/reports/quality/mock-demo.json
 
+      - name: Validar mocks orientados a dados e contrato
+        if: always()
+        run: |
+          python3 scripts/quality_data_driven_mock.py \
+            --commit "$GITHUB_SHA" --run-id "${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" \
+            --contract quality/data-driven-mock-contract.json \
+            --output cypress/reports/quality/data-mock-demo.json
+
       - name: Auditar todas as mudancas e metricas
         if: always()
         env:
@@ -106,6 +114,9 @@ jobs:
             --tdm-providers quality/test-data-providers.json \
             --mock-catalog quality/mock-catalog.json \
             --mock-demo cypress/reports/quality/mock-demo.json \
+            --data-mock-contract quality/data-driven-mock-contract.json \
+            --data-mock-demo cypress/reports/quality/data-mock-demo.json \
+            --tool-poc quality/tool-poc.json \
             --db-restore-demo cypress/reports/quality/db-restore-demo.json \
             --execution-id "${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" \
             --suite-outcome "${SUITE_OUTCOME:-unknown}" \
