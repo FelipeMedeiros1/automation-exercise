@@ -13,6 +13,8 @@ from quality_test_data import assess_test_data
 from quality_database_lifecycle import assess_lifecycle
 from quality_tdm_providers import assess_providers
 from quality_mock_management import assess_mocks, discover_dependency_refs
+from quality_data_driven_mock import assess as assess_mock_drift
+from quality_tool_poc import assess_poc
 
 
 def git(*args):
@@ -141,6 +143,9 @@ def main():
     parser.add_argument("--tdm-providers", type=Path)
     parser.add_argument("--mock-catalog", type=Path)
     parser.add_argument("--mock-demo", type=Path)
+    parser.add_argument("--data-mock-contract", type=Path)
+    parser.add_argument("--data-mock-demo", type=Path)
+    parser.add_argument("--tool-poc", type=Path)
     parser.add_argument("--db-restore-demo", type=Path)
     parser.add_argument("--execution-id")
     parser.add_argument("--failure-triage", type=Path)
@@ -232,10 +237,22 @@ def main():
     except (ValueError, TypeError, KeyError):
         errors.append("Mock catalog or demo evidence invalid or stale; no mock success assumed.")
         mocks = assess_mocks(None, None, args.head, None)
+    try:
+        mock_drift = assess_mock_drift(safe_read(args.data_mock_contract, "data mock contract"),
+                                       safe_read(args.data_mock_demo, "data mock demo"), mocks, assessed,
+                                       args.head, args.execution_id or (run.get("run_id") if run else None))
+    except (ValueError, TypeError, KeyError):
+        errors.append("Data-driven mock contract or evidence invalid or stale.")
+        mock_drift = assess_mock_drift(None, None, mocks, assessed, args.head, None)
+    try:
+        poc = assess_poc(safe_read(args.tool_poc, "tool POC registry"))
+    except (ValueError, TypeError, KeyError):
+        errors.append("Tool POC registry invalid; no tool decision assumed.")
+        poc = assess_poc(None)
     payload = {"schema": "qa-change-audit/v1", "base": args.base, "head": args.head,
                "comparison_available": items is not None,
                "changed_file_count": len(items) if items is not None else None,
-               "changes": assessed, "metrics": measured, "risk_assessment": risk_assessment, "maintenance_plan": maintenance, "test_data": test_data, "database_lifecycle": db_lifecycle, "tdm_providers": providers, "mock_management": mocks, "warnings": errors,
+               "changes": assessed, "metrics": measured, "risk_assessment": risk_assessment, "maintenance_plan": maintenance, "test_data": test_data, "database_lifecycle": db_lifecycle, "tdm_providers": providers, "mock_management": mocks, "mock_contract_drift": mock_drift, "tool_poc": poc, "warnings": errors,
                "limitations": ["Path mapping does not prove coverage. Review all changes.",
                                "No claim of defect detection, perfect coverage, or ROI without evidence."]}
     args.output.mkdir(parents=True, exist_ok=True)
@@ -245,6 +262,8 @@ def main():
     (args.output / "database-lifecycle-assessment.json").write_text(json.dumps(db_lifecycle, indent=2) + "\n")
     (args.output / "tdm-provider-assessment.json").write_text(json.dumps(providers, indent=2) + "\n")
     (args.output / "mock-assessment.json").write_text(json.dumps(mocks, indent=2) + "\n")
+    (args.output / "mock-contract-drift-assessment.json").write_text(json.dumps(mock_drift, indent=2) + "\n")
+    (args.output / "tool-poc-assessment.json").write_text(json.dumps(poc, indent=2) + "\n")
     raci = safe_read(args.raci, "RACI")
     try:
         validate_raci(raci)
