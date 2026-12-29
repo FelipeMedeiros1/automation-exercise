@@ -84,6 +84,7 @@ jobs:
             --mapping quality/change-test-map.json \
             --metrics-evidence quality/metrics-evidence.json \
             --risk-register quality/risk-register.json \
+            --raci quality/raci.json \
             --suite-outcome "${SUITE_OUTCOME:-unknown}" \
             --job-summary "$GITHUB_STEP_SUMMARY" \
             --output cypress/reports/quality
