@@ -11,6 +11,7 @@ from quality_executive_report import build_report, html_report, job_summary
 from quality_raci import validate_raci
 from quality_test_data import assess_test_data
 from quality_database_lifecycle import assess_lifecycle
+from quality_tdm_providers import assess_providers
 
 
 def git(*args):
@@ -136,6 +137,7 @@ def main():
     parser.add_argument("--raci", type=Path)
     parser.add_argument("--test-data-catalog", type=Path)
     parser.add_argument("--database-lifecycle", type=Path)
+    parser.add_argument("--tdm-providers", type=Path)
     parser.add_argument("--db-restore-demo", type=Path)
     parser.add_argument("--execution-id")
     parser.add_argument("--failure-triage", type=Path)
@@ -215,10 +217,15 @@ def main():
     except (ValueError, TypeError, KeyError):
         errors.append("Database lifecycle policy or isolated demo evidence invalid or stale.")
         db_lifecycle = assess_lifecycle(None, None, args.head, None)
+    try:
+        providers = assess_providers(safe_read(args.tdm_providers, "TDM providers"), db_lifecycle, test_data)
+    except (ValueError, TypeError, KeyError):
+        errors.append("TDM provider registry invalid; no provider evaluation assumed.")
+        providers = assess_providers(None, db_lifecycle, test_data)
     payload = {"schema": "qa-change-audit/v1", "base": args.base, "head": args.head,
                "comparison_available": items is not None,
                "changed_file_count": len(items) if items is not None else None,
-               "changes": assessed, "metrics": measured, "risk_assessment": risk_assessment, "maintenance_plan": maintenance, "test_data": test_data, "database_lifecycle": db_lifecycle, "warnings": errors,
+               "changes": assessed, "metrics": measured, "risk_assessment": risk_assessment, "maintenance_plan": maintenance, "test_data": test_data, "database_lifecycle": db_lifecycle, "tdm_providers": providers, "warnings": errors,
                "limitations": ["Path mapping does not prove coverage. Review all changes.",
                                "No claim of defect detection, perfect coverage, or ROI without evidence."]}
     args.output.mkdir(parents=True, exist_ok=True)
@@ -226,6 +233,7 @@ def main():
     (args.output / "maintenance-plan.json").write_text(json.dumps(maintenance, indent=2) + "\n")
     (args.output / "test-data-assessment.json").write_text(json.dumps(test_data, indent=2) + "\n")
     (args.output / "database-lifecycle-assessment.json").write_text(json.dumps(db_lifecycle, indent=2) + "\n")
+    (args.output / "tdm-provider-assessment.json").write_text(json.dumps(providers, indent=2) + "\n")
     raci = safe_read(args.raci, "RACI")
     try:
         validate_raci(raci)
