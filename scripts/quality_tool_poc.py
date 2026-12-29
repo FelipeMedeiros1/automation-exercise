@@ -1,4 +1,6 @@
 """Tool-selection POC governance; ratings require controlled, attributable evidence."""
+from quality_tool_selection import recommend
+
 CRITERIA = ("application_fit", "integration_fit", "team_experience", "test_coverage",
             "maintainability", "ci_execution", "security_privacy", "licensing_cost")
 
@@ -30,15 +32,16 @@ def assess_poc(registry):
             if r is None:
                 outcomes[criterion] = {"status": "not_assessed"}
                 continue
-            if (not isinstance(r, dict) or set(r) != {"status", "source_ref", "reviewer", "execution_id"}
+            if (not isinstance(r, dict) or set(r) - {"context_id"} != {"status", "source_ref", "reviewer", "execution_id"}
                     or r["status"] not in ("met", "not_met", "not_applicable")
                     or not all(isinstance(r[k], str) and r[k].strip() for k in ("source_ref", "reviewer", "execution_id"))):
                 raise ValueError("POC criterion needs attributable execution evidence")
             outcomes[criterion] = r
         rows.append({"id": item["id"], "name": item["name"], "role": item["role"],
                      "criteria": outcomes, "review_pending": any(r["status"] == "not_assessed" for r in outcomes.values())})
+    recommendation = recommend(registry["context"], registry["candidates"]) if registry.get("context") is not None else None
     return {"schema": "qa-tool-poc-assessment/v1", "registry_available": True, "protocol": protocol,
-            "criteria": list(CRITERIA), "candidates": rows, "recommendation": "human_decision_required",
+            "criteria": list(CRITERIA), "candidates": rows, "recommendation": "human_decision_required", "contextual_recommendation": recommendation,
             "limitations": ["No comparative benchmark is performed by this collector.",
                             "Current project usage is not a comparative proof of suitability.",
                             "Review approval, evidence and tradeoffs before selecting a tool."]}
