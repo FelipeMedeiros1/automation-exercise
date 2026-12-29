@@ -9,6 +9,7 @@ from quality_maintenance import maintenance_plan
 from quality_insights import validate_run
 from quality_executive_report import build_report, html_report, job_summary
 from quality_raci import validate_raci
+from quality_test_data import assess_test_data
 
 
 def git(*args):
@@ -132,6 +133,7 @@ def main():
     parser.add_argument("--metrics-evidence", type=Path)
     parser.add_argument("--risk-register", type=Path)
     parser.add_argument("--raci", type=Path)
+    parser.add_argument("--test-data-catalog", type=Path)
     parser.add_argument("--failure-triage", type=Path)
     parser.add_argument("--suite-outcome", choices=("success", "failure", "cancelled", "skipped", "unknown"), default="unknown")
     parser.add_argument("--history", nargs="*", type=Path, default=[])
@@ -189,15 +191,29 @@ def main():
     except (ValueError, KeyError, TypeError, AttributeError):
         errors.append("Failure triage invalid or stale; failures remain unassessed.")
         maintenance = maintenance_plan(assessed, run)
+    try:
+        if not args.head.isalnum():
+            raise ValueError("expected commit SHA")
+        tracked = git("ls-tree", "-r", "--name-only", "-z", args.head, "--").decode("utf-8", errors="surrogateescape").split("\0")
+        tracked = [path for path in tracked if path]
+    except (subprocess.CalledProcessError, ValueError):
+        tracked = None
+        errors.append("Test-data snapshot unavailable.")
+    try:
+        test_data = assess_test_data(safe_read(args.test_data_catalog, "test data catalog"), tracked, assessed, run)
+    except (ValueError, TypeError, KeyError, AttributeError):
+        errors.append("Test-data catalog invalid; data requirements require review.")
+        test_data = assess_test_data(None, tracked, assessed, run)
     payload = {"schema": "qa-change-audit/v1", "base": args.base, "head": args.head,
                "comparison_available": items is not None,
                "changed_file_count": len(items) if items is not None else None,
-               "changes": assessed, "metrics": measured, "risk_assessment": risk_assessment, "maintenance_plan": maintenance, "warnings": errors,
+               "changes": assessed, "metrics": measured, "risk_assessment": risk_assessment, "maintenance_plan": maintenance, "test_data": test_data, "warnings": errors,
                "limitations": ["Path mapping does not prove coverage. Review all changes.",
                                "No claim of defect detection, perfect coverage, or ROI without evidence."]}
     args.output.mkdir(parents=True, exist_ok=True)
     (args.output / "risk-assessment.json").write_text(json.dumps(risk_assessment, indent=2) + "\n")
     (args.output / "maintenance-plan.json").write_text(json.dumps(maintenance, indent=2) + "\n")
+    (args.output / "test-data-assessment.json").write_text(json.dumps(test_data, indent=2) + "\n")
     raci = safe_read(args.raci, "RACI")
     try:
         validate_raci(raci)
