@@ -10,6 +10,7 @@ from quality_insights import validate_run
 from quality_executive_report import build_report, html_report, job_summary
 from quality_raci import validate_raci
 from quality_test_data import assess_test_data
+from quality_database_lifecycle import assess_lifecycle
 
 
 def git(*args):
@@ -134,6 +135,9 @@ def main():
     parser.add_argument("--risk-register", type=Path)
     parser.add_argument("--raci", type=Path)
     parser.add_argument("--test-data-catalog", type=Path)
+    parser.add_argument("--database-lifecycle", type=Path)
+    parser.add_argument("--db-restore-demo", type=Path)
+    parser.add_argument("--execution-id")
     parser.add_argument("--failure-triage", type=Path)
     parser.add_argument("--suite-outcome", choices=("success", "failure", "cancelled", "skipped", "unknown"), default="unknown")
     parser.add_argument("--history", nargs="*", type=Path, default=[])
@@ -204,16 +208,24 @@ def main():
     except (ValueError, TypeError, KeyError, AttributeError):
         errors.append("Test-data catalog invalid; data requirements require review.")
         test_data = assess_test_data(None, tracked, assessed, run)
+    policy = safe_read(args.database_lifecycle, "database lifecycle")
+    try:
+        db_lifecycle = assess_lifecycle(policy, safe_read(args.db_restore_demo, "isolated restore demo"),
+                                        args.head, args.execution_id or (run.get("run_id") if run else None))
+    except (ValueError, TypeError, KeyError):
+        errors.append("Database lifecycle policy or isolated demo evidence invalid or stale.")
+        db_lifecycle = assess_lifecycle(None, None, args.head, None)
     payload = {"schema": "qa-change-audit/v1", "base": args.base, "head": args.head,
                "comparison_available": items is not None,
                "changed_file_count": len(items) if items is not None else None,
-               "changes": assessed, "metrics": measured, "risk_assessment": risk_assessment, "maintenance_plan": maintenance, "test_data": test_data, "warnings": errors,
+               "changes": assessed, "metrics": measured, "risk_assessment": risk_assessment, "maintenance_plan": maintenance, "test_data": test_data, "database_lifecycle": db_lifecycle, "warnings": errors,
                "limitations": ["Path mapping does not prove coverage. Review all changes.",
                                "No claim of defect detection, perfect coverage, or ROI without evidence."]}
     args.output.mkdir(parents=True, exist_ok=True)
     (args.output / "risk-assessment.json").write_text(json.dumps(risk_assessment, indent=2) + "\n")
     (args.output / "maintenance-plan.json").write_text(json.dumps(maintenance, indent=2) + "\n")
     (args.output / "test-data-assessment.json").write_text(json.dumps(test_data, indent=2) + "\n")
+    (args.output / "database-lifecycle-assessment.json").write_text(json.dumps(db_lifecycle, indent=2) + "\n")
     raci = safe_read(args.raci, "RACI")
     try:
         validate_raci(raci)
