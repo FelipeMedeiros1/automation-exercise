@@ -53,6 +53,7 @@ jobs:
           npx cypress verify
 
       - name: Executar a suite e gerar relatorios
+        id: cypress
         uses: cypress-io/github-action@v7
         with:
           install: false
@@ -73,6 +74,7 @@ jobs:
       - name: Auditar todas as mudancas e metricas
         if: always()
         env:
+          SUITE_OUTCOME: ${{ steps.cypress.outcome }}
           AUDIT_BASE: ${{ github.event.pull_request.base.sha || github.event.before || inputs.baseline }}
         run: |
           python3 scripts/quality_change_audit.py \
@@ -82,6 +84,8 @@ jobs:
             --mapping quality/change-test-map.json \
             --metrics-evidence quality/metrics-evidence.json \
             --risk-register quality/risk-register.json \
+            --suite-outcome "${SUITE_OUTCOME:-unknown}" \
+            --job-summary "$GITHUB_STEP_SUMMARY" \
             --output cypress/reports/quality
 
       - name: Publicar relatorios e evidencias
