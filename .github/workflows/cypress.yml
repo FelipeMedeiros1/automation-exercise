@@ -71,6 +71,13 @@ jobs:
             --environment "public-demo" \
             --allow-missing
 
+      - name: Validar restauracao SQLite isolada
+        if: always()
+        run: |
+          python3 scripts/quality_database_lifecycle.py \
+            --commit "$GITHUB_SHA" --run-id "${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" \
+            --output cypress/reports/quality/db-restore-demo.json
+
       - name: Auditar todas as mudancas e metricas
         if: always()
         env:
@@ -86,6 +93,9 @@ jobs:
             --risk-register quality/risk-register.json \
             --raci quality/raci.json \
             --test-data-catalog quality/test-data-catalog.json \
+            --database-lifecycle quality/database-lifecycle.json \
+            --db-restore-demo cypress/reports/quality/db-restore-demo.json \
+            --execution-id "${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" \
             --suite-outcome "${SUITE_OUTCOME:-unknown}" \
             --job-summary "$GITHUB_STEP_SUMMARY" \
             --output cypress/reports/quality
