@@ -55,6 +55,10 @@ def build_report(run, audit, suite_outcome="unknown", history=(), raci=None):
         actions.append(("Investigate common risk signals; do not infer root causes.", "QA Lead / DevOps"))
     if any(v is None or (isinstance(v, dict) and "percent" in v and v["percent"] is None) for v in audit["metrics"].values()):
         actions.append(("Provide attributable inventory, defect and build evidence for missing indicators.", "QA Lead / Metric Owner"))
+    data = audit.get("test_data")
+    if data and (not data["catalog_available"] or data["unmapped_specs"]
+                 or data["unmapped_changed_data_paths"] or any(d["alerts"] for d in data["datasets"])):
+        actions.append(("Review test data requirements, source changes, lifecycle and missing mappings.", "QA / Data Owner"))
     actions.append(("Review release readiness against acceptance criteria and residual risks.", "Product Owner / Delivery Lead"))
     # No global green status: only actual step outcome and evidence availability.
     return {"schema": "qa-executive-report/v1", "commit": audit["head"], "base": audit["base"],
@@ -65,6 +69,7 @@ def build_report(run, audit, suite_outcome="unknown", history=(), raci=None):
             "trends": groups, "actions": [{"action": a, "suggested_role": r} for a, r in actions],
             "roles": [{"role": r, "responsibility": d} for r, d in ROLES],
             "raci": responsibility_matrix,
+            "test_data": data,
             "warnings": warnings,
             "limitations": ["Observed results are not evidence of full coverage or release approval.",
                             "A critical-risk link is not a verified failure severity or root cause.",
@@ -143,8 +148,16 @@ def html_report(report):
                          (row["activity"], *(row["assignments"][role] for role in raci["roles"]))
                          for row in raci["activities"]])
                      + '<p>' + ' · '.join(e(v) for v in raci["legend"].values()) + '</p>')
+    data = report.get("test_data")
+    data_html = '<p>Catálogo de dados não disponível.</p>'
+    if data:
+        data_html = table(("Conjunto de dados", "Origem", "Campos necessários", "Abordagens", "Alertas"),
+                          [(d["id"], d["source_kind"], ", ".join(d["fields"]), ", ".join(d["creation_approaches"]), ", ".join(d["alerts"]) or "Nenhum sinal observado")
+                           for d in data["datasets"]])
+        data_html += '<p>Specs sem mapeamento declarado: ' + e(len(data["unmapped_specs"]) if data["unmapped_specs"] is not None else None) + '. A disponibilidade em execução não foi comprovada.</p><p><a href="test-data-assessment.json">Catálogo, condições e ciclo de vida por cenário</a></p>'
     parts.extend(['</section><section><h2>5. Planejamento e ações futuras</h2>',
                   table(("Ação", "Papel sugerido"), [(a["action"], a["suggested_role"]) for a in report["actions"]]),
+                  '<h3>Gestão de dados de teste</h3>', data_html,
                   '<h3>Matriz RACI</h3>', raci_html,
                   '<h3>Descrição de papéis (referência complementar)</h3>', table(("Papel", "Responsabilidade"), [(r["role"], r["responsibility"]) for r in report["roles"]]),
                   '<h3>Evidências técnicas</h3><ul><li><a href="change-audit.json">Auditoria de mudanças</a></li><li><a href="risk-assessment.json">Avaliação de riscos</a></li><li><a href="maintenance-plan.json">Plano de manutenção</a></li></ul>',
