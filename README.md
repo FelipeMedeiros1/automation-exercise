@@ -178,3 +178,120 @@ python scripts/quality_report.py --input cypress/reports/index.json --output cyp
   antes de compartilhar é obrigatória.
 - Execute `python -m unittest discover -s scripts -p "test_quality_*.py"`.
 - E-mail semanal e SharePoint são integrações futuras, sem envio automático.
+
+### Auditoria contínua de mudanças e métricas
+
+Em pushes e pull requests de qualquer branch, a pipeline executa a suíte Cypress completa
+e registra `cypress/reports/quality/change-audit.json` e `change-audit.txt` nos artefatos,
+mesmo quando a execução dos testes falha. O comparador usa o SHA anterior do push ou o SHA
+base do PR contra o commit efetivamente testado. Execuções manuais exigem um SHA base.
+Se o baseline não existir (por exemplo, push inicial de branch), a auditoria sinaliza
+a ausência e falha; nunca informa zero mudanças por falta de dados.
+
+Todos os caminhos alterados (incluindo exclusões, renomeações, configuração, documentação e
+testes) aparecem no relatório. O mapa `quality/change-test-map.json` associa caminhos exatos
+a listas de specs Cypress; começa vazio até revisão humana. Specs alteradas são candidatas
+automaticamente. A associação é confrontada com os resultados observados no mesmo commit.
+Um teste aprovado não comprova cobertura de todos os comportamentos; mudanças sem associação,
+evidência ausente, falhas e testes incompletos são marcados para investigação. Os alertas por
+arquivo não reprovam automaticamente a pipeline; a suíte e a ausência de baseline mantêm
+seus próprios estados de falha. Não há seleção de subconjunto de testes.
+
+As métricas adicionais são calculadas apenas quando houver dados atribuíveis:
+- Testes automatizáveis / total do inventário × 100.
+- Defeitos detectados pela automação / total de defeitos registrados × 100.
+- Duração da execução conforme `stats.duration` do Mochawesome (ms); pode ser parcial.
+- Builds com falha atribuída à automação / total de builds × 100 (taxa de falha; menor é melhor).
+- Builds bem-sucedidos / total de builds × 100 (taxa de sucesso separada).
+
+Opcionalmente, forneça `quality/metrics-evidence.json` com schema
+`qa-metrics-evidence/v1` e seções `test_inventory`, `defects`, `builds`.
+Cada seção exige `source`, `period`, `owner` e `records` com IDs únicos.
+Para o inventário, cada registro usa `automatable` (booleano); para defeitos,
+`detected_by` (`automation` ou `other`); para builds, `outcome` (`success`,
+`failed_automation`, `failed_other`). Use apenas registros aprovados, completos e
+de escopo e período comparáveis. Não versionar dados confidenciais ou identificadores reais.
+Campos ausentes, denominadores vazios ou classificações desconhecidas retornam N/A (null),
+não zero. Falha Cypress não é automaticamente um defeito nem uma falha causada pela automação.
+Não há integração automática com Jira, Xray, e-mail ou SharePoint nesta versão.
+
+### Testes baseados em risco (Risk-Based Testing)
+
+A auditoria gera também `risk-assessment.json`, com avaliação versionada e sinais
+de revisão por mudança. Riscos de software (comportamento, cobertura, regressão)
+e de projeto (prazo, recursos, ambiente e pipeline) são registrados separadamente.
+Arquivos não avaliados, testes sem evidência e alterações de configuração geram
+sinais de revisão; não são classificados como defeitos confirmados.
+
+Adicione riscos reais, autorizados e revisados em `quality/risk-register.json`.
+O arquivo inicial está vazio intencionalmente. Use schema `qa-risk-register/v1`
+e a lista `risks`; cada item deve conter:
+- `id`, `description`, `owner`, `category` (`software` ou `project`);
+- `scope` (`paths` ou `global`); `paths` contém caminhos exatos para o primeiro
+  caso, ou lista vazia para o segundo;
+- `impact` e `probability` de 1 (baixo) a 5 (muito alto), ou null se não avaliados;
+- `mitigation_specs`: lista de specs Cypress associadas ao risco;
+- `reviewed_on`: data da revisão humana (YYYY-MM-DD), ou null.
+
+Política inicial configurada para este projeto: risco = impacto × probabilidade;
+1–5 baixo, 6–14 médio, 15–19 alto, 20–25 crítico. Sem avaliação humana, o nível
+é desconhecido e deve ser revisado, não presumido baixo. Os riscos desconhecidos
+aparecem primeiro, seguidos dos riscos avaliados em ordem decrescente de pontuação.
+Uma avaliação sem data ou com 30 dias ou mais sinaliza revisão pendente.
+Este modelo de pontuação e periodicidade são uma proposta revisável, não medições históricas.
+
+A mitigação é confrontada com a execução do commit auditado. Testes não observados,
+incompletos ou com falha são sinalizados. Testes aprovados não eliminam o risco.
+O registro global não substitui a revisão de caminhos específicos.
+A priorização orienta a investigação e a evolução da suíte, sem omitir testes
+na pipeline. Não há aceitação automática do risco nem bloqueio automático por
+pontuação; decisões de release permanecem com os responsáveis.
+
+#### Checklist de riscos comuns (em todas as auditorias)
+
+O campo `common_risk_checks` contém cinco categorias permanentes com sinais
+observados, caminhos relevantes, ação recomendada e evidências adicionais necessárias.
+
+| Risco | Sinal de revisão (não é diagnóstico) | Evidência para aprofundar |
+| --- | --- | --- |
+| Sobrecarga de manutenção | Mudança em specs, helpers, fixtures ou configuração de teste | Histórico de mudanças, tempo de manutenção e testes obsoletos |
+| Falsa sensação de segurança | Testes observados aprovados, lacunas no mapeamento ou evidência ausente | Rastreabilidade de requisitos, cobertura e cenários negativos |
+| Dependências externas | Mudança de manifestos, lockfiles, fixtures ou configuração relevante | Saúde dos serviços, versões e correlação de falhas |
+| Qualidade dos scripts | Mudanças em testes, falhas ou execução incompleta | Revisão de código, assertivas, falsos positivos/negativos e reprodutibilidade |
+| Infraestrutura inadequada | Mudança de runners/pipeline/configuração ou evidência ausente | Telemetria, recursos, logs e duração comparável |
+
+`review_required` significa que um sinal exige investigação; `not_assessed`
+significa que não houve sinal suficiente para avaliar, e não ausência de risco.
+Probabilidade, impacto e pontuação dos checks automáticos ficam null. A avaliação
+formal continua no registro de riscos revisado pelos responsáveis. Nenhuma falha
+é automaticamente atribuída a scripts, dependências ou infraestrutura.
+
+#### Plano de manutenção após mudanças ou falhas
+
+A auditoria também gera `maintenance-plan.json` (incluído nos artefatos da
+pipeline). O plano identifica todos os caminhos alterados, incluindo remoções
+e renomeações, e todos os testes observados com falha, mesmo sem vínculo
+com um caminho alterado. Um vínculo é apenas um candidato ao impacto,
+não a causa da falha.
+
+Para cada caminho, o plano recomenda revisar a necessidade de adicionar,
+modificar, mapear ou retirar testes obsoletos, e explicita a validação
+e documentação requeridas. A retirada de um teste nunca é autorizada pelo
+script: é necessário revisar a cobertura e os requisitos vigentes.
+
+Por padrão, a causa das falhas permanece `unknown`. Opcionalmente, um
+responsável pode fornecer `--failure-triage /caminho/aprovado/triage.json`
+ao coletor local para incorporar uma classificação humana fundamentada.
+O arquivo usa schema `qa-failure-triage/v1`, contém `commit`, `run_id`,
+`suite`, `environment` exatamente iguais à execução observada e
+`records` com `test_id`, `classification`, `reviewer`, `evidence_ref`.
+Classificações aceitas: `approved_behavior_change`, `suspected_product_defect`,
+`confirmed_product_defect`, `test_defect`, `environment_or_dependency`, `unknown`.
+A referência deve apontar para evidência aprovada, sem conteúdo confidencial.
+Classificações de outra execução, duplicadas ou inválidas são rejeitadas.
+
+O fluxo recomenda registrar e comunicar falhas à equipe de desenvolvimento,
+preservar assertivas quando há suspeita de defeito, revisar mudanças conforme
+os critérios de aceitação aprovados, executar novamente a suíte e atualizar
+rastreabilidade e documentação. O coletor não cria tickets, modifica scripts,
+aceita riscos, comunica equipes nem confirma implementação automaticamente.
