@@ -1,0 +1,14 @@
+{
+  "schema": "qa-tool-poc/v1",
+  "protocol": {
+    "scope": "Proposed evaluation of web E2E automation tooling",
+    "scenario": "Equivalent demo login and negative authentication scenarios with identical acceptance criteria and controlled synthetic input",
+    "environment": "Approved isolated test or public demo environment, same browser and conditions when feasible",
+    "acceptance_criteria": "Same assertions, data isolation, repeatability, evidence generation and observable integration requirements",
+    "measurement_method": "Execute each candidate against equivalent scenarios, record configuration, versions, run IDs and findings; do not infer metrics from missing evidence"
+  },
+  "candidates": [
+    {"id": "cypress", "name": "Cypress", "role": "existing project implementation; comparative PoC not yet executed", "evaluations": {}},
+    {"id": "playwright", "name": "Playwright", "role": "candidate for controlled web E2E PoC", "evaluations": {}}
+  ]
+}
