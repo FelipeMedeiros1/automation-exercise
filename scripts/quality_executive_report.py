@@ -59,6 +59,9 @@ def build_report(run, audit, suite_outcome="unknown", history=(), raci=None):
     if data and (not data["catalog_available"] or data["unmapped_specs"]
                  or data["unmapped_changed_data_paths"] or any(d["alerts"] for d in data["datasets"])):
         actions.append(("Review test data requirements, source changes, lifecycle and missing mappings.", "QA / Data Owner"))
+    db = audit.get("database_lifecycle")
+    if db and not db["application_restoration_verified"]:
+        actions.append(("Confirm authorized test database backup/restore policy where applicable; review cleanup gaps.", "QA / DevOps / Data Owner"))
     actions.append(("Review release readiness against acceptance criteria and residual risks.", "Product Owner / Delivery Lead"))
     # No global green status: only actual step outcome and evidence availability.
     return {"schema": "qa-executive-report/v1", "commit": audit["head"], "base": audit["base"],
@@ -70,6 +73,7 @@ def build_report(run, audit, suite_outcome="unknown", history=(), raci=None):
             "roles": [{"role": r, "responsibility": d} for r, d in ROLES],
             "raci": responsibility_matrix,
             "test_data": data,
+            "database_lifecycle": db,
             "warnings": warnings,
             "limitations": ["Observed results are not evidence of full coverage or release approval.",
                             "A critical-risk link is not a verified failure severity or root cause.",
@@ -160,9 +164,21 @@ def html_report(report):
               d["concurrency_review"]["recommended_control"]) for d in data["datasets"] if "concurrency_review" in d])
         data_html += '<p>Associação ao mesmo catálogo não comprova compartilhamento da mesma instância ou conflito em paralelo.</p>'
         data_html += '<p>Specs sem mapeamento declarado: ' + e(len(data["unmapped_specs"]) if data["unmapped_specs"] is not None else None) + '. A disponibilidade em execução não foi comprovada.</p><p><a href="test-data-assessment.json">Catálogo, condições e ciclo de vida por cenário</a></p>'
+    db = report.get("database_lifecycle")
+    db_html = '<p>Sem evidência de restauração.</p>'
+    if db:
+        demo = db["isolated_demo"]
+        db_html = '<p>Banco da aplicação: ' + e(db["application_database"]) + '. Restauração real não verificada.</p>'
+        if demo:
+            db_html += '<p>Demonstração SQLite descartável: ' + e(demo["status"]) + '</p>' + table(
+                ("Etapa demonstrada", "Resultado"), list(demo["checks"].items()))
+        else:
+            db_html += '<p>Demonstração isolada: N/A.</p>'
+        db_html += '<p><a href="database-lifecycle-assessment.json">Política e evidência de restauração</a></p>'
     parts.extend(['</section><section><h2>5. Planejamento e ações futuras</h2>',
                   table(("Ação", "Papel sugerido"), [(a["action"], a["suggested_role"]) for a in report["actions"]]),
                   '<h3>Gestão de dados de teste</h3>', data_html,
+                  '<h3>Restauração do banco de dados</h3>', db_html,
                   '<h3>Matriz RACI</h3>', raci_html,
                   '<h3>Descrição de papéis (referência complementar)</h3>', table(("Papel", "Responsabilidade"), [(r["role"], r["responsibility"]) for r in report["roles"]]),
                   '<h3>Evidências técnicas</h3><ul><li><a href="change-audit.json">Auditoria de mudanças</a></li><li><a href="risk-assessment.json">Avaliação de riscos</a></li><li><a href="maintenance-plan.json">Plano de manutenção</a></li></ul>',
