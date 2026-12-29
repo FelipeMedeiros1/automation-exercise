@@ -1,6 +1,7 @@
 """Assess test-data metadata, not payloads, credentials or runtime data availability."""
 from datetime import date, timedelta
 from pathlib import PurePosixPath
+from itertools import combinations
 
 
 def valid_path(value):
@@ -18,7 +19,7 @@ def validate_catalog(catalog):
         raise ValueError("datasets must be a list")
     seen = set()
     for row in catalog["datasets"]:
-        if not isinstance(row, dict) or set(row) != {"id", "purpose", "source_kind", "classification",
+        if not isinstance(row, dict) or set(row) - {"concurrency"} != {"id", "purpose", "source_kind", "classification",
                 "owner_role", "source_paths", "fields", "creation_approaches", "requirements", "reviewed_on", "expires_on"}:
             raise ValueError("dataset metadata fields must match schema; do not include raw values")
         for key in ("id", "purpose", "owner_role"):
@@ -54,10 +55,53 @@ def validate_catalog(catalog):
             specs.add(item["spec"])
             if not all(isinstance(item[k], str) and item[k].strip() for k in ("condition", "preparation", "cleanup")):
                 raise ValueError("scenario lifecycle metadata required")
+        if "concurrency" in row:
+            validate_concurrency(row["concurrency"])
         for key in ("reviewed_on", "expires_on"):
             if row[key] is not None:
                 date.fromisoformat(row[key])
     return catalog
+
+
+def validate_concurrency(policy):
+    if not isinstance(policy, dict) or set(policy) != {"reuse", "state", "isolation", "assertion_dependency", "recommended_control"}:
+        raise ValueError("invalid data concurrency metadata")
+    if policy["reuse"] not in ("one_time", "reusable", "unknown"):
+        raise ValueError("invalid reuse category")
+    if policy["state"] not in ("temporary", "shared_external", "read_only", "unknown"):
+        raise ValueError("invalid data state")
+    if policy["isolation"] not in ("per_test_generated", "shared_constant", "shared_external", "unknown"):
+        raise ValueError("invalid data isolation")
+    if policy["assertion_dependency"] is not None and type(policy["assertion_dependency"]) is not bool:
+        raise ValueError("assertion dependency must be boolean or null")
+    if not isinstance(policy["recommended_control"], str) or not policy["recommended_control"].strip():
+        raise ValueError("recommended concurrency control required")
+    return policy
+
+
+def concurrency_review(dataset, mapped_specs):
+    # Shared catalog entry is not proof that actual values/instances are shared.
+    policy = dataset.get("concurrency") or {"reuse": "unknown", "state": "unknown",
+              "isolation": "unknown", "assertion_dependency": None,
+              "recommended_control": "Review dataset reuse, state, isolation and assertion dependencies."}
+    def check(kind, value, known_control):
+        return {"risk": kind, "declared_value": value,
+                "status": "declared_control_review" if known_control else
+                          "not_assessed" if value in ("unknown", None) else "review_required"}
+    return {"metadata_available": "concurrency" in dataset,
+            "runtime_parallelism_verified": False,
+            "shared_catalog_specs": sorted(mapped_specs),
+            "candidate_spec_pairs": [list(pair) for pair in combinations(sorted(mapped_specs), 2)],
+            "checks": [
+                check("single_use_or_reuse_constraint", policy["reuse"], policy["reuse"] == "reusable"),
+                check("temporary_or_shared_state", policy["state"], policy["state"] == "read_only"),
+                check("assertion_impact", policy["assertion_dependency"], policy["assertion_dependency"] is False),
+            ],
+            "declared_isolation": policy["isolation"],
+            "recommended_control": policy["recommended_control"],
+            "limitations": ["Pairs share a catalog entry, not necessarily a data instance.",
+                            "No simultaneous execution, contention or resource isolation has been verified.",
+                            "Declared controls require review; no automatic reservation or lock is performed."]}
 
 
 def assess_test_data(catalog, tracked_paths, changes, run, today=None):
@@ -99,7 +143,10 @@ def assess_test_data(catalog, tracked_paths, changes, run, today=None):
             alerts.append("source_or_scenario_changed")
         if dataset["classification"] == "unassessed":
             alerts.append("classification_review_required")
-        rows.append({**dataset, "missing_paths": missing, "affected_paths": affected,
+        concurrency = concurrency_review(dataset, mapped_specs)
+        if any(c["status"] in ("review_required", "not_assessed") for c in concurrency["checks"]):
+            alerts.append("concurrency_risk_review_required")
+        rows.append({**dataset, "concurrency_review": concurrency, "missing_paths": missing, "affected_paths": affected,
                      "observed_specs": sorted(mapped_specs & observed) if observed is not None else None,
                      "alerts": alerts,
                      "runtime_readiness": "not_verified"})
@@ -115,4 +162,5 @@ def assess_test_data(catalog, tracked_paths, changes, run, today=None):
             "limitations": ["Metadata describes fields and rules; no raw values are read or exported.",
                             "A catalog mapping or observed test result does not prove all necessary data existed.",
                             "Unmapped scenarios require data-needs review, not automatic data generation.",
-                            "Classification and ownership are declarations and require project review."]}
+                            "Classification and ownership are declarations and require project review.",
+                            "Concurrent reuse, state and assertion conflicts are review candidates, not observed failures."]}
