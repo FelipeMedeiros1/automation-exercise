@@ -8,7 +8,43 @@
     "measurement_method": "Execute each candidate against equivalent scenarios, record configuration, versions, run IDs and findings; do not infer metrics from missing evidence"
   },
   "candidates": [
-    {"id": "cypress", "name": "Cypress", "role": "existing project implementation; comparative PoC not yet executed", "evaluations": {}},
-    {"id": "playwright", "name": "Playwright", "role": "candidate for controlled web E2E PoC", "evaluations": {}}
-  ]
+    {
+      "id": "cypress",
+      "name": "Cypress",
+      "role": "existing project implementation; comparative PoC not yet executed",
+      "evaluations": {}
+    },
+    {
+      "id": "playwright",
+      "name": "Playwright",
+      "role": "candidate for controlled web E2E PoC",
+      "evaluations": {}
+    }
+  ],
+  "context": {
+    "context_id": "automation-exercise-web-e2e-proposal",
+    "application_type": "public demo web application",
+    "test_scope": "browser E2E automation",
+    "why": "Assess fit before introducing or migrating an automation framework",
+    "goal": "Maintain real E2E coverage and compare potential alternatives on equivalent scenarios",
+    "success_criteria": "Same approved assertions, data isolation, evidence and repeatability under equivalent conditions",
+    "prerequisites": "Approved environment and test data, framework versions, common scenario, owner and review",
+    "existing_tool": "cypress",
+    "weights": {
+      "application_fit": 1,
+      "integration_fit": 1,
+      "team_experience": 1,
+      "test_coverage": 1,
+      "maintainability": 1,
+      "ci_execution": 1,
+      "security_privacy": 1,
+      "licensing_cost": 1
+    },
+    "mandatory": [
+      "application_fit",
+      "integration_fit",
+      "test_coverage",
+      "security_privacy"
+    ]
+  }
 }
