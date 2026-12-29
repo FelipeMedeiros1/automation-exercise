@@ -78,6 +78,13 @@ jobs:
             --commit "$GITHUB_SHA" --run-id "${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" \
             --output cypress/reports/quality/db-restore-demo.json
 
+      - name: Validar mocks HTTP isolados
+        if: always()
+        run: |
+          python3 scripts/quality_mock_management.py \
+            --commit "$GITHUB_SHA" --run-id "${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" \
+            --output cypress/reports/quality/mock-demo.json
+
       - name: Auditar todas as mudancas e metricas
         if: always()
         env:
@@ -95,6 +102,8 @@ jobs:
             --test-data-catalog quality/test-data-catalog.json \
             --database-lifecycle quality/database-lifecycle.json \
             --tdm-providers quality/test-data-providers.json \
+            --mock-catalog quality/mock-catalog.json \
+            --mock-demo cypress/reports/quality/mock-demo.json \
             --db-restore-demo cypress/reports/quality/db-restore-demo.json \
             --execution-id "${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" \
             --suite-outcome "${SUITE_OUTCOME:-unknown}" \
