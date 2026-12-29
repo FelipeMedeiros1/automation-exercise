@@ -295,3 +295,35 @@ preservar assertivas quando há suspeita de defeito, revisar mudanças conforme
 os critérios de aceitação aprovados, executar novamente a suíte e atualizar
 rastreabilidade e documentação. O coletor não cria tickets, modifica scripts,
 aceita riscos, comunica equipes nem confirma implementação automaticamente.
+
+### Relatório executivo e técnico
+
+A auditoria gera `executive-report.html` (HTML offline, sem dependências externas)
+e `executive-report.json` (consumo por ferramentas e agentes). São cinco seções:
+resumo executivo; métricas de automação com fontes; falhas e associações a riscos
+críticos; tendências e insights; planejamento, ações futuras e papéis responsáveis.
+A gravidade real das falhas permanece não avaliada até revisão humana. A associação
+a um risco crítico é um sinal de revisão, não uma confirmação de severidade.
+Resultados observados, status da etapa Cypress e status global da entrega não são
+equivalentes. O relatório jamais declara aprovação de release.
+
+**Compartilhamento e acesso:** a pipeline publica os artefatos automaticamente
+em cada execução, inclusive nas falhas quando o runner chega à etapa de auditoria,
+e escreve um resumo no GitHub Actions Job Summary. O download do HTML e JSON
+é consumo sob demanda, sujeito ao acesso ao repositório e à retenção configurada.
+A execução manual (`workflow_dispatch`, com SHA base) permite geração sob demanda.
+E-mail, Teams e SharePoint não são enviados automaticamente; requerem autorização,
+destinatários, credenciais e configuração de integração externa. Não publique
+artefatos contendo dados confidenciais sem aprovação.
+
+**Histórico:** opcionalmente passe `--history caminho/run-anterior.json ...` ao
+script de auditoria para comparar execuções da mesma suíte e ambiente. Sem dois
+registros compatíveis, não há tendência. O CI não recupera automaticamente
+histórico remoto nesta versão. O status da etapa Cypress é passado pelo workflow
+em `--suite-outcome`; fora do CI, use unknown se não houver evidência.
+
+**Papéis (modelo a confirmar):** QA/Test Engineer mantém testes e mapeamento;
+Development investiga defeitos; DevOps/Platform investiga ambiente e pipeline;
+QA Lead valida riscos, métricas e cobertura; Product Owner/Delivery Lead
+valida impacto de negócio e decisão de release. O relatório recomenda papéis,
+não nomeia pessoas nem abre tickets ou envia mensagens.
