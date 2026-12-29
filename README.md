@@ -460,3 +460,32 @@ real, provisionamento externo e reserva paralela não estão implementados.
 O objetivo é permitir uma futura seleção e prova de valor baseadas em
 requisitos, segurança, licenciamento, evidência e autorização do projeto,
 sem dependência obrigatória de fornecedor.
+
+### Gestão de mocks e mapeamento de dependências
+
+O catálogo `quality/mock-catalog.json` registra candidatos à análise com
+referências ao código, tipo de dependência, controle direto da equipe,
+impacto potencial, necessidade de mock e evidências requeridas. As referências
+identificadas incluem API de contas, UI de autenticação, produtos, checkout,
+inscrição e ambiente público. O banco externo é uma fronteira não verificada;
+não se presume que exista um conector de banco ou provedor de pagamento
+independente. Nenhum mock de aplicação real está configurado.
+
+A auditoria também usa `git grep` apenas para localizar nomes de arquivos
+com padrões de chamadas HTTP, configuração, interceptação ou conexão.
+Ela compara os caminhos com o catálogo, aponta candidatos sem mapeamento e
+referências afetadas por mudanças. Essa descoberta é heurística, não exaustiva:
+dependências indiretas, dinâmicas e serviços remotos precisam de revisão humana.
+O relatório não exporta trechos de código, URLs detectadas, payloads ou segredos.
+
+A demonstração `scripts/quality_mock_management.py` abre um servidor HTTP
+apenas em loopback, porta efêmera, com rotas sintéticas fixas e sem encaminhar
+chamadas. Valida sucesso HTTP 200, indisponibilidade HTTP 503, divergência de
+contrato (HTTP 200 com resposta incompatível) e rota desconhecida HTTP 404.
+A evidência `mock-demo.json` pertence ao commit/execução especificados, e a
+auditoria valida essa identidade. O arquivo `mock-assessment.json` consolida
+o catálogo e a evidência; o relatório executivo os apresenta separadamente
+dos testes Cypress reais. A demonstração não comprova timeout, integração
+de terceiros ou comportamento do sistema real e não modifica a suíte E2E.
+Mocks reais exigem contrato autorizado, cobertura de casos de erro, revisão
+de versão, isolamento, e validação periódica contra a dependência real.
