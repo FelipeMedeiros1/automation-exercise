@@ -348,3 +348,39 @@ não inventa atribuições e sinaliza necessidade de revisão. A matriz é publi
 no HTML e JSON do relatório executivo; os papéis sugeridos nas recomendações
 são orientações complementares, não atribuições formais. Não são enviados
 avisos nem realizadas alterações automáticas em tickets ou permissões.
+
+### Gestão de dados de teste (Test Data Management)
+
+O catálogo `quality/test-data-catalog.json` registra metadados de dados de teste
+identificados através da leitura dos scripts desta suite: seis conjuntos de dados
+e dez specs de referência. Não armazena os valores dos campos, credenciais,
+números de cartão, logs ou dados pessoais. A classificação é uma proposta
+a confirmar com o responsável de QA; não é certificação de anonimização.
+
+Cada conjunto descreve a finalidade, origem (arquivo gerador, entrada definida
+no cenário ou catálogo público de demonstração), campos necessários, condição,
+preparação e limpeza por spec, papel responsável, revisão e expiração opcional.
+As quatro abordagens de criação são declaradas por campo:
+- `constant`: valores fixados no código/cenário (por exemplo, termo de pesquisa).
+- `fabricated`: dados gerados dinamicamente (por exemplo, e-mail sintético).
+- `time_sensitive`: dados dependentes do tempo (e-mail com timestamp, ano de expiração).
+- `pre_existing`: dados já existentes no ambiente (produto do catálogo de demonstração).
+Um campo pode utilizar mais de uma abordagem. Contas que precisam existir antes
+do teste são preparadas por API conforme o cenário; não se deve usar dados reais.
+A classificação `unassessed` está disponível quando não houver evidência.
+
+O catálogo inicial referencia `cypress/utils/user.js`, `cypress/utils/payment.js`,
+as funções de cadastro, login, compra, produto, inscrição e preparação de contas.
+A limpeza de inscrições e pedidos não foi comprovada e requer revisão.
+Não há cenário de cartão inválido implementado apenas por constar no material de
+referência; deve ser planejado e aprovado antes de ser incluído na suíte.
+
+A auditoria `--test-data-catalog quality/test-data-catalog.json` compara os
+caminhos do catálogo com o snapshot Git, indica arquivos alterados, fontes
+ausentes, specs sem mapeamento, mudanças em fixtures/utils sem cadastro, expiração
+declarada e revisão pendente (30 dias como política inicial ajustável).
+Gera `test-data-assessment.json` e inclui o resumo no relatório executivo.
+Não lê valores das fontes, não cria nem exclui dados e não comprova prontidão
+do ambiente, disponibilidade real ou integridade dos dados em execução.
+Revisar o catálogo antes de compartilhá-lo; não incluir segredos ou dados reais
+nos metadados. Datas de revisão/expiração não confirmadas permanecem null.
