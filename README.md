@@ -516,3 +516,41 @@ Manter contratos reais requer revisão do proprietário do teste e do
 responsável pela API, registro das mudanças de versão e revalidação contra
 as dependências autorizadas. Os contratos e logs aqui são exclusivamente
 da demonstração local e não substituem evidências E2E.
+
+#### Evolução de contratos e mocks orientados a dados
+
+O contrato sintético `quality/data-driven-mock-contract.json` descreve uma
+requisição POST local com categoria de cliente fictícia. O mock implementado
+em `scripts/quality_data_driven_mock.py` responde de forma diferente a VIP e
+cliente comum, rejeitando categoria desconhecida ou ausente (HTTP 400).
+São usados apenas os quatro inputs e respostas sintéticas aprovados no
+exemplo, sem encaminhar dados a serviços externos. A expectativa do consumidor
+vem do arquivo de contrato, enquanto a lógica do provedor sintético é
+implementada separadamente. O teste usa HTTP loopback real e compara status
+e corpo; uma divergência reprova a demonstração. A evidência registra versão,
+hash do contrato, commit e ID de execução, sem dados de clientes reais.
+
+A auditoria gera `mock-contract-drift-assessment.json`: mudanças nos arquivos
+referenciados pelo catálogo e nos contratos/implementações dos mocks são
+sinais para revisão de QA e Development. Caminhos não mapeados também
+permanecem como candidatos. Não comprovam mudança de API externa.
+A atualização de mocks requer revisão dos contratos do consumidor e
+fornecedor, coordenação com respectivos responsáveis e validação de integração
+no ambiente autorizado. Não existe teste de contrato real do fornecedor nesta
+versão; a demonstração comprova apenas comparação contra o provedor sintético.
+
+### Provas de conceito e seleção de ferramentas
+
+`quality/tool-poc.json` define um protocolo inicial proposto de PoC para
+automação web E2E com cenários equivalentes de autenticação válida e inválida.
+Cypress é a ferramenta em uso no repositório; Playwright é candidato de
+avaliação. A escolha deve considerar aplicação, integração, experiência da
+equipe, cobertura, manutenibilidade, CI/CD, segurança/privacidade e licenciamento/
+custo. Cada avaliação requer status, referência de evidência, responsável e
+ID de execução; sem evidência permanece não avaliada. Não há benchmark
+comparativo executado, nem adoção de novo framework ou ranking automático.
+
+A pipeline gera `tool-poc-assessment.json` e disponibiliza a matriz no relatório
+executivo. O proprietário da avaliação deve executar a PoC em ambiente
+controlado com cenários equivalentes, versões, critérios e dados aprovados,
+registrar resultados e discutir trade-offs antes de decidir a ferramenta.
