@@ -190,6 +190,10 @@ def html_report(report):
         mock_html = '<p>Demonstração HTTP isolada: ' + e(demo["status"] if demo else None) + '. Não representa integração real da aplicação.</p>'
         if demo:
             mock_html += table(("Cenário sintético", "Resultado"), list(demo["checks"].items()))
+            mock_html += '<p>Versão da fixture: ' + e(demo.get("fixture_version")) + '. Responsável: QA ou desenvolvedor proprietário do teste (proposta).</p>'
+            mock_html += table(("Mock", "Teste", "HTTP", "Horário UTC"),
+                               [(v["mock_id"], v["test_id"], v["http_status"], v["used_at"]) for v in demo.get("usage", [])])
+            mock_html += '<p><a href="mock-usage.json">Log de utilização dos mocks</a></p>' 
         mock_html += table(("Dependência candidata", "Tipo", "Necessidade de mock"), [(d["name"], d["dependency_type"], d["mock_need"]) for d in mocks["dependencies"]])
         mock_html += '<p>Arquivos candidatos sem mapeamento: ' + e(len(mocks["unmapped_dependency_candidates"]) if mocks["unmapped_dependency_candidates"] is not None else None) + '.</p>'
         mock_html += '<p><a href="mock-assessment.json">Catálogo de dependências e evidência de mocks</a></p>'
