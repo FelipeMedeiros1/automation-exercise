@@ -94,6 +94,7 @@ jobs:
             --raci quality/raci.json \
             --test-data-catalog quality/test-data-catalog.json \
             --database-lifecycle quality/database-lifecycle.json \
+            --tdm-providers quality/test-data-providers.json \
             --db-restore-demo cypress/reports/quality/db-restore-demo.json \
             --execution-id "${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" \
             --suite-outcome "${SUITE_OUTCOME:-unknown}" \
