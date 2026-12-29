@@ -74,6 +74,7 @@ def build_report(run, audit, suite_outcome="unknown", history=(), raci=None):
             "raci": responsibility_matrix,
             "test_data": data,
             "database_lifecycle": db,
+            "tdm_providers": audit.get("tdm_providers"),
             "warnings": warnings,
             "limitations": ["Observed results are not evidence of full coverage or release approval.",
                             "A critical-risk link is not a verified failure severity or root cause.",
@@ -175,10 +176,17 @@ def html_report(report):
         else:
             db_html += '<p>Demonstração isolada: N/A.</p>'
         db_html += '<p><a href="database-lifecycle-assessment.json">Política e evidência de restauração</a></p>'
+    providers = report.get("tdm_providers")
+    provider_html = '<p>Sem catálogo de ferramentas.</p>'
+    if providers:
+        provider_html = '<p>Ferramentas candidatas, sem integração externa verificada.</p>' + table(
+            ("Ferramenta", "Avaliação", "Integração"), [(p["name"], p["review_status"], p["integration_status"]) for p in providers["providers"]])
+        provider_html += '<p><a href="tdm-provider-assessment.json">Critérios, evidências e status de avaliação</a></p>'
     parts.extend(['</section><section><h2>5. Planejamento e ações futuras</h2>',
                   table(("Ação", "Papel sugerido"), [(a["action"], a["suggested_role"]) for a in report["actions"]]),
                   '<h3>Gestão de dados de teste</h3>', data_html,
                   '<h3>Restauração do banco de dados</h3>', db_html,
+                  '<h3>Ferramentas de gestão de dados</h3>', provider_html,
                   '<h3>Matriz RACI</h3>', raci_html,
                   '<h3>Descrição de papéis (referência complementar)</h3>', table(("Papel", "Responsabilidade"), [(r["role"], r["responsibility"]) for r in report["roles"]]),
                   '<h3>Evidências técnicas</h3><ul><li><a href="change-audit.json">Auditoria de mudanças</a></li><li><a href="risk-assessment.json">Avaliação de riscos</a></li><li><a href="maintenance-plan.json">Plano de manutenção</a></li></ul>',
