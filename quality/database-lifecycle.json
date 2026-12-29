@@ -1,0 +1,12 @@
+{
+  "schema": "qa-db-lifecycle/v1",
+  "environment": "public-demo",
+  "mode": "no_direct_database_access",
+  "steps": {
+    "restore_timing": "Application DB restore is not available; prepare account data before relevant scenarios and clean up owned test accounts afterward, as documented in code.",
+    "initial_backup": "No application database backup available or authorized.",
+    "pipeline_restore": "Run only the isolated disposable SQLite reference demonstration; do not restore the public demo database.",
+    "post_test_cleanup": "Account cleanup is present in relevant Cypress scenarios; order and subscription cleanup not verified.",
+    "post_restore_validation": "No application database restoration verification available; validate the isolated synthetic baseline and integrity only."
+  }
+}
