@@ -217,6 +217,11 @@ def html_report(report):
     if poc:
         poc_html = '<p>Seleção de ferramenta: decisão humana baseada em evidências; sem benchmark comparativo executado.</p>' + table(
             ("Ferramenta", "Contexto", "Avaliação pendente"), [(d["name"], d["role"], d["review_pending"]) for d in poc["candidates"]])
+        decision = poc.get("contextual_recommendation")
+        if decision:
+            poc_html += '<p>Recomendação contextual: ' + e(decision["decision"]) + ' | Candidatos: ' + e(", ".join(decision["recommended_candidate_ids"]) or None) + '.</p>'
+            poc_html += table(("Candidato", "Status", "Critérios pendentes", "Pontuação de política (%)"),
+                              [(d["name"], d["status"], ", ".join(d["missing_criteria"]), d["policy_score_percent"]) for d in decision["candidates"]])
         poc_html += '<p><a href="tool-poc-assessment.json">Protocolo, critérios e evidências da PoC</a></p>'
     parts.extend(['</section><section><h2>5. Planejamento e ações futuras</h2>',
                   table(("Ação", "Papel sugerido"), [(a["action"], a["suggested_role"]) for a in report["actions"]]),
