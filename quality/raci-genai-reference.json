@@ -1,0 +1,52 @@
+{
+  "schema": "qa-raci/v1",
+  "status": "proposed",
+  "roles": [
+    "Engenheiro de QA",
+    "Gerente de QA",
+    "Arquiteto de Software",
+    "Desenvolvedor"
+  ],
+  "activities": [
+    {
+      "id": "automation_strategy",
+      "activity": "Definir estratégia de automação",
+      "assignments": {
+        "Engenheiro de QA": "R",
+        "Gerente de QA": "A",
+        "Arquiteto de Software": "C",
+        "Desenvolvedor": "I"
+      }
+    },
+    {
+      "id": "genai_script_authoring",
+      "activity": "Escrever script de teste (GenAI)",
+      "assignments": {
+        "Engenheiro de QA": "R",
+        "Gerente de QA": "I",
+        "Arquiteto de Software": "I",
+        "Desenvolvedor": "C"
+      }
+    },
+    {
+      "id": "script_quality_approval",
+      "activity": "Aprovar qualidade do script",
+      "assignments": {
+        "Engenheiro de QA": "C",
+        "Gerente de QA": "A",
+        "Arquiteto de Software": "R",
+        "Desenvolvedor": "I"
+      }
+    },
+    {
+      "id": "false_positive_analysis",
+      "activity": "Analisar falhas (falsos positivos)",
+      "assignments": {
+        "Engenheiro de QA": "R",
+        "Gerente de QA": "I",
+        "Arquiteto de Software": "C",
+        "Desenvolvedor": "C"
+      }
+    }
+  ]
+}
