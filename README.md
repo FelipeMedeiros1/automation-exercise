@@ -407,3 +407,31 @@ dependências externas. A origem dos dados e as estratégias declaradas não
 comprovam isolamento entre workers. O coletor não cria reservas, locks nem
 habilita execução paralela. Essas capacidades exigem estratégia de ambiente
 e validação de integração específica.
+
+### Restauração e validação do banco de dados de teste
+
+O ambiente público de demonstração não fornece acesso autorizado ao banco
+de dados. A política `quality/database-lifecycle.json` documenta as cinco
+etapas (momento da restauração, backup inicial, automação, limpeza e validação)
+e distingue limpeza de contas por API, identificada no código, de restauração
+integral do banco. A limpeza completa de pedidos e inscrições não foi verificada.
+
+A referência executável `scripts/quality_database_lifecycle.py` demonstra
+as cinco etapas em SQLite local descartável: cria seu próprio diretório temporário,
+cria registros sintéticos, usa a API de backup SQLite, modifica o estado de teste,
+restaura o backup antes/depois de cenários simulados, valida o conteúdo e
+`PRAGMA integrity_check` e remove o diretório que criou. Não aceita caminho
+de banco, endereço, credencial ou SQL de terceiros. O argumento de saída é
+somente o arquivo de evidência JSON. Não conecta a qualquer banco de aplicação.
+
+A pipeline executa a demonstração e produz `db-restore-demo.json`, identificado
+por commit e execução. A auditoria valida a identidade da evidência e gera
+`database-lifecycle-assessment.json`, incluindo o resultado no relatório
+executivo. Falha da demonstração preserva o estado de falha do passo; ausência
+ou evidência incompatível não é interpretada como sucesso.
+
+Uma restauração real deve ocorrer apenas em ambiente de teste autorizado,
+com backup validado, isolamento, aprovação do responsável pelo banco e
+verificação de integridade funcional pós-restauração. Não confundir o teste
+do mecanismo SQLite com validação de RTO/RPO, backup real, recuperação de
+dados de negócio ou prova de prontidão de release.
