@@ -62,6 +62,10 @@ def build_report(run, audit, suite_outcome="unknown", history=(), raci=None):
     db = audit.get("database_lifecycle")
     if db and not db["application_restoration_verified"]:
         actions.append(("Confirm authorized test database backup/restore policy where applicable; review cleanup gaps.", "QA / DevOps / Data Owner"))
+    drift = audit.get("mock_contract_drift")
+    if drift and (drift["fixture_changes"] or drift["unmapped_dependency_candidates"] or
+                  any(d["status"] == "review_required" for d in drift["dependency_reviews"])):
+        actions.append(("Review changed mock and dependency contracts with QA and Development.", "Test Owner / API Owner"))
     actions.append(("Review release readiness against acceptance criteria and residual risks.", "Product Owner / Delivery Lead"))
     # No global green status: only actual step outcome and evidence availability.
     return {"schema": "qa-executive-report/v1", "commit": audit["head"], "base": audit["base"],
@@ -76,6 +80,8 @@ def build_report(run, audit, suite_outcome="unknown", history=(), raci=None):
             "database_lifecycle": db,
             "tdm_providers": audit.get("tdm_providers"),
             "mock_management": audit.get("mock_management"),
+            "mock_contract_drift": audit.get("mock_contract_drift"),
+            "tool_poc": audit.get("tool_poc"),
             "warnings": warnings,
             "limitations": ["Observed results are not evidence of full coverage or release approval.",
                             "A critical-risk link is not a verified failure severity or root cause.",
@@ -197,12 +203,29 @@ def html_report(report):
         mock_html += table(("Dependência candidata", "Tipo", "Necessidade de mock"), [(d["name"], d["dependency_type"], d["mock_need"]) for d in mocks["dependencies"]])
         mock_html += '<p>Arquivos candidatos sem mapeamento: ' + e(len(mocks["unmapped_dependency_candidates"]) if mocks["unmapped_dependency_candidates"] is not None else None) + '.</p>'
         mock_html += '<p><a href="mock-assessment.json">Catálogo de dependências e evidência de mocks</a></p>'
+    drift = report.get("mock_contract_drift")
+    drift_html = '<p>Sem evidência de contrato.</p>'
+    if drift:
+        demo = drift["synthetic_contract_evidence"]
+        drift_html = '<p>Contrato real do fornecedor: não verificado. Evidência sintética: ' + e(demo["status"] if demo else None) + '.</p>'
+        if demo:
+            drift_html += table(("Cenário baseado em dados", "HTTP", "Resultado"), [(d["scenario"], d["http_status"], d["status"]) for d in demo["results"].values()])
+        drift_html += table(("Dependência", "Revisão de divergência"), [(d["dependency"], d["status"]) for d in drift["dependency_reviews"]])
+        drift_html += '<p><a href="mock-contract-drift-assessment.json">Avaliação de contratos e dados sintéticos</a></p>'
+    poc = report.get("tool_poc")
+    poc_html = '<p>PoC de ferramentas não configurada.</p>'
+    if poc:
+        poc_html = '<p>Seleção de ferramenta: decisão humana baseada em evidências; sem benchmark comparativo executado.</p>' + table(
+            ("Ferramenta", "Contexto", "Avaliação pendente"), [(d["name"], d["role"], d["review_pending"]) for d in poc["candidates"]])
+        poc_html += '<p><a href="tool-poc-assessment.json">Protocolo, critérios e evidências da PoC</a></p>'
     parts.extend(['</section><section><h2>5. Planejamento e ações futuras</h2>',
                   table(("Ação", "Papel sugerido"), [(a["action"], a["suggested_role"]) for a in report["actions"]]),
                   '<h3>Gestão de dados de teste</h3>', data_html,
                   '<h3>Restauração do banco de dados</h3>', db_html,
                   '<h3>Ferramentas de gestão de dados</h3>', provider_html,
                   '<h3>Gestão de mocks</h3>', mock_html,
+                  '<h3>Evolução de contratos e mocks baseados em dados</h3>', drift_html,
+                  '<h3>PoC e seleção de ferramentas</h3>', poc_html,
                   '<h3>Matriz RACI</h3>', raci_html,
                   '<h3>Descrição de papéis (referência complementar)</h3>', table(("Papel", "Responsabilidade"), [(r["role"], r["responsibility"]) for r in report["roles"]]),
                   '<h3>Evidências técnicas</h3><ul><li><a href="change-audit.json">Auditoria de mudanças</a></li><li><a href="risk-assessment.json">Avaliação de riscos</a></li><li><a href="maintenance-plan.json">Plano de manutenção</a></li></ul>',
