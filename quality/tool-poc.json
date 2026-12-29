@@ -45,6 +45,34 @@
       "integration_fit",
       "test_coverage",
       "security_privacy"
-    ]
+    ],
+    "poc_resources": [
+      {
+        "resource": "Approved equivalent login/negative authentication test scenarios",
+        "availability": "pending",
+        "owner": null
+      },
+      {
+        "resource": "Authorized isolated test environment and synthetic accounts",
+        "availability": "pending",
+        "owner": null
+      },
+      {
+        "resource": "QA and Development owner availability",
+        "availability": "pending",
+        "owner": null
+      },
+      {
+        "resource": "Tool versions and compatible browser/runner",
+        "availability": "pending",
+        "owner": null
+      },
+      {
+        "resource": "CI/CD access and evidence storage",
+        "availability": "pending",
+        "owner": null
+      }
+    ],
+    "poc_progress": {}
   }
 }
