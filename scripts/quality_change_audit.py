@@ -138,6 +138,7 @@ def main():
     parser.add_argument("--metrics-evidence", type=Path)
     parser.add_argument("--risk-register", type=Path)
     parser.add_argument("--raci", type=Path)
+    parser.add_argument("--genai-raci-reference", type=Path)
     parser.add_argument("--test-data-catalog", type=Path)
     parser.add_argument("--database-lifecycle", type=Path)
     parser.add_argument("--tdm-providers", type=Path)
@@ -264,6 +265,12 @@ def main():
     (args.output / "mock-assessment.json").write_text(json.dumps(mocks, indent=2) + "\n")
     (args.output / "mock-contract-drift-assessment.json").write_text(json.dumps(mock_drift, indent=2) + "\n")
     (args.output / "tool-poc-assessment.json").write_text(json.dumps(poc, indent=2) + "\n")
+    genai_reference = safe_read(args.genai_raci_reference, "GenAI RACI reference")
+    genai_governance = assess_governance(genai_reference)
+    payload["genai_raci_governance"] = genai_governance
+    (args.output / "genai-raci-governance.json").write_text(json.dumps(genai_governance, indent=2) + "\n")
+    if genai_governance["validation_status"] == "invalid":
+        errors.append("GenAI RACI reference requires approval-role clarification; not an operational matrix.")
     raci = safe_read(args.raci, "RACI")
     governance = assess_governance(raci)
     payload["raci_governance"] = governance
