@@ -154,6 +154,11 @@ def html_report(report):
         data_html = table(("Conjunto de dados", "Origem", "Campos necessários", "Abordagens", "Alertas"),
                           [(d["id"], d["source_kind"], ", ".join(d["fields"]), ", ".join(d["creation_approaches"]), ", ".join(d["alerts"]) or "Nenhum sinal observado")
                            for d in data["datasets"]])
+        data_html += '<h4>Riscos de uso simultâneo dos dados</h4>' + table(
+            ("Conjunto", "Uso único / reutilização", "Estado temporário / compartilhado", "Impacto em assertivas", "Controle recomendado"),
+            [(d["id"], *(check["status"] + ": " + display(check["declared_value"]) for check in d["concurrency_review"]["checks"]),
+              d["concurrency_review"]["recommended_control"]) for d in data["datasets"] if "concurrency_review" in d])
+        data_html += '<p>Associação ao mesmo catálogo não comprova compartilhamento da mesma instância ou conflito em paralelo.</p>'
         data_html += '<p>Specs sem mapeamento declarado: ' + e(len(data["unmapped_specs"]) if data["unmapped_specs"] is not None else None) + '. A disponibilidade em execução não foi comprovada.</p><p><a href="test-data-assessment.json">Catálogo, condições e ciclo de vida por cenário</a></p>'
     parts.extend(['</section><section><h2>5. Planejamento e ações futuras</h2>',
                   table(("Ação", "Papel sugerido"), [(a["action"], a["suggested_role"]) for a in report["actions"]]),
