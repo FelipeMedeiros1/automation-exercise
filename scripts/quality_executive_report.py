@@ -222,6 +222,13 @@ def html_report(report):
             poc_html += '<p>Recomendação contextual: ' + e(decision["decision"]) + ' | Candidatos: ' + e(", ".join(decision["recommended_candidate_ids"]) or None) + '.</p>'
             poc_html += table(("Candidato", "Status", "Critérios pendentes", "Pontuação de política (%)"),
                               [(d["name"], d["status"], ", ".join(d["missing_criteria"]), d["policy_score_percent"]) for d in decision["candidates"]])
+            lifecycle = decision.get("poc_lifecycle")
+            if lifecycle:
+                poc_html += '<h4>Plano de execução da PoC</h4>' + table(
+                    ("Etapa", "Ação", "Papel sugerido", "Status", "Data prevista"), [
+                        (r["title"], r["action"], r["suggested_role"], r["status"], r["due_on"])
+                        for r in lifecycle["stages"]])
+                poc_html += '<p>Datas e recursos não confirmados não são presumidos. Etapas concluídas requerem evidências.</p>'
         poc_html += '<p><a href="tool-poc-assessment.json">Protocolo, critérios e evidências da PoC</a></p>'
     parts.extend(['</section><section><h2>5. Planejamento e ações futuras</h2>',
                   table(("Ação", "Papel sugerido"), [(a["action"], a["suggested_role"]) for a in report["actions"]]),
