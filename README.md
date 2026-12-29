@@ -384,3 +384,26 @@ Não lê valores das fontes, não cria nem exclui dados e não comprova prontid�
 do ambiente, disponibilidade real ou integridade dos dados em execução.
 Revisar o catálogo antes de compartilhá-lo; não incluir segredos ou dados reais
 nos metadados. Datas de revisão/expiração não confirmadas permanecem null.
+
+#### Riscos de utilização simultânea dos dados de teste
+
+O catálogo inclui metadados opcionais `concurrency` para cada conjunto:
+`reuse` (one_time/reusable/unknown), `state`
+(temporary/shared_external/read_only/unknown), `isolation`
+(per_test_generated/shared_constant/shared_external/unknown),
+`assertion_dependency` (true/false/null) e `recommended_control`.
+
+O relatório sinaliza os três riscos: restrições de uso único ou reutilização,
+estado temporário/compartilhado e impacto nas assertivas. Pares de specs que
+referenciam o mesmo conjunto são candidatos à revisão, não evidência de que
+usaram o mesmo registro ou executaram simultaneamente. Quando não há evidência
+sobre reutilização, o campo fica desconhecido; quando há controle declarado,
+ainda é necessária revisão (`declared_control_review`).
+
+A recomendação é usar identidades exclusivas por cenário, preparar e limpar
+somente dados pertencentes à execução, verificar regras de consumo único,
+isolar recursos mutáveis, usar snapshots de valores em assertivas e revisar
+dependências externas. A origem dos dados e as estratégias declaradas não
+comprovam isolamento entre workers. O coletor não cria reservas, locks nem
+habilita execução paralela. Essas capacidades exigem estratégia de ambiente
+e validação de integração específica.
