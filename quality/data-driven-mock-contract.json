@@ -1,0 +1,12 @@
+{
+  "schema": "qa-data-driven-mock-contract/v1",
+  "version": "1.0.0",
+  "method": "POST",
+  "endpoint": "/mock/customer",
+  "scenarios": {
+    "vip": {"request": {"segment": "vip"}, "expected_status": 200, "expected_response": {"tier": "vip", "service": "priority"}},
+    "standard": {"request": {"segment": "standard"}, "expected_status": 200, "expected_response": {"tier": "standard", "service": "standard"}},
+    "unsupported": {"request": {"segment": "unsupported"}, "expected_status": 400, "expected_response": {"error": "invalid_segment"}},
+    "missing": {"request": {}, "expected_status": 400, "expected_response": {"error": "invalid_segment"}}
+  }
+}
