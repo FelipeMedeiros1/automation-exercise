@@ -554,3 +554,22 @@ A pipeline gera `tool-poc-assessment.json` e disponibiliza a matriz no relatóri
 executivo. O proprietário da avaliação deve executar a PoC em ambiente
 controlado com cenários equivalentes, versões, critérios e dados aprovados,
 registrar resultados e discutir trade-offs antes de decidir a ferramenta.
+
+#### Recomendação contextual baseada em evidências
+
+O protocolo de PoC agora inclui as quatro perguntas: por que avaliar,
+o que alcançar, como medir sucesso e quais pré-requisitos existem.
+O contexto declara tipo de aplicação, escopo de teste, ferramenta atual,
+pesos de critérios e restrições obrigatórias. A referência inicial usa
+pesos iguais e exige adequação à aplicação, integração, cobertura e segurança;
+esses são critérios propostos e ajustáveis por projeto.
+
+A avaliação `quality_tool_selection.py` só usa registros atribuíveis ao
+mesmo `context_id`; critérios ativos sem evidência ou não aplicáveis
+permanecem pendentes. Um candidato que falha em requisito obrigatório é
+eliminado. Candidatos completamente avaliados recebem pontuação de política
+(ponderação de critérios atendidos, não métrica de produtividade). Se houver
+empate, recomenda discussão; se houver evidência incompleta, propõe a PoC
+necessária ou continuidade provisória da ferramenta em uso, sem afirmar
+superioridade. Para o contexto de referência, Cypress permanece provisional
+enquanto a comparação com Playwright não for executada.
