@@ -7,6 +7,7 @@ import sys
 from quality_risk import assess_risks
 from quality_maintenance import maintenance_plan
 from quality_insights import validate_run
+from quality_executive_report import build_report, html_report, job_summary
 
 
 def git(*args):
@@ -130,6 +131,9 @@ def main():
     parser.add_argument("--metrics-evidence", type=Path)
     parser.add_argument("--risk-register", type=Path)
     parser.add_argument("--failure-triage", type=Path)
+    parser.add_argument("--suite-outcome", choices=("success", "failure", "cancelled", "skipped", "unknown"), default="unknown")
+    parser.add_argument("--history", nargs="*", type=Path, default=[])
+    parser.add_argument("--job-summary", type=Path)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     errors = []
@@ -190,9 +194,20 @@ def main():
                "limitations": ["Path mapping does not prove coverage. Review all changes.",
                                "No claim of defect detection, perfect coverage, or ROI without evidence."]}
     args.output.mkdir(parents=True, exist_ok=True)
-    (args.output / "change-audit.json").write_text(json.dumps(payload, indent=2) + "\n")
     (args.output / "risk-assessment.json").write_text(json.dumps(risk_assessment, indent=2) + "\n")
     (args.output / "maintenance-plan.json").write_text(json.dumps(maintenance, indent=2) + "\n")
+    try:
+        historical = [validate_run(json.loads(path.read_text(encoding="utf-8"))) for path in args.history]
+        executive = build_report(run, payload, args.suite_outcome, historical)
+    except (ValueError, OSError, TypeError, KeyError):
+        errors.append("Historical evidence invalid or duplicated; trend uses current execution only.")
+        executive = build_report(run, payload, args.suite_outcome)
+    (args.output / "change-audit.json").write_text(json.dumps(payload, indent=2) + "\n")
+    (args.output / "executive-report.json").write_text(json.dumps(executive, indent=2) + "\n")
+    (args.output / "executive-report.html").write_text(html_report(executive), encoding="utf-8")
+    if args.job_summary:
+        with args.job_summary.open("a", encoding="utf-8") as file:
+            file.write(job_summary(executive))
     # JSON-escaped path names in a plain-text report; no untrusted HTML or Markdown.
     lines = ["QA Change Audit", f"Base: {args.base or 'N/A'}", f"Head: {args.head}",
              f"Changed files: {payload['changed_file_count'] if items is not None else 'N/A'}"]
