@@ -327,3 +327,24 @@ Development investiga defeitos; DevOps/Platform investiga ambiente e pipeline;
 QA Lead valida riscos, métricas e cobertura; Product Owner/Delivery Lead
 valida impacto de negócio e decisão de release. O relatório recomenda papéis,
 não nomeia pessoas nem abre tickets ou envia mensagens.
+
+#### Matriz RACI por projeto
+
+A seção 5 do relatório executivo inclui a matriz de responsabilidades de
+`quality/raci.json`, com as sete atividades e cinco papéis fornecidos como
+referência inicial. R = Responsible (executa), A = Accountable (responde/aprova),
+C = Consulted (consultado), I = Informed (informado).
+
+A configuração `qa-raci/v1` contém uma lista de papéis (`roles`) e atividades
+(`activities`, cada uma com `id`, `activity` e `assignments`). Cada atividade
+deve possuir exatamente um A e pelo menos um R, com uma marcação R/A/C/I por
+papel. IDs e papéis devem ser únicos. O status inicial é `proposed`;
+`approved` exige `approved_by` e `approval_ref`, fornecidos por responsável
+autorizado. A ferramenta valida a estrutura, não verifica aprovação externa.
+
+O workflow passa a matriz em `--raci quality/raci.json`. Em execução local
+pode-se indicar outra matriz aprovada. Se faltar ou for inválida, o relatório
+não inventa atribuições e sinaliza necessidade de revisão. A matriz é publicada
+no HTML e JSON do relatório executivo; os papéis sugeridos nas recomendações
+são orientações complementares, não atribuições formais. Não são enviados
+avisos nem realizadas alterações automáticas em tickets ou permissões.
