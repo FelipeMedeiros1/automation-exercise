@@ -609,3 +609,20 @@ revisão, não uma métrica de atraso). O roteiro não envia notificações, nã
 atribui pessoas nem prova gargalos, sobrecarga ou redução de reuniões.
 O objetivo é tornar responsabilidades e rotas de comunicação claras,
 mantendo essas decisões com os responsáveis do projeto.
+
+#### Referência RACI para automação com GenAI
+
+A segunda matriz, `quality/raci-genai-reference.json`, preserva as quatro
+atividades e os quatro papéis da referência fornecida pelo autor; não
+substitui a matriz operacional de automação. A criação de scripts com GenAI
+e a análise de falsos positivos têm R, C e I, mas não possuem A.
+A validação as marca como lacunas de responsabilidade final e não atribui
+automaticamente aprovador. As duas outras atividades explicitam Gerente de
+QA como A. Sugere-se discutir com QA Lead/Gerente de QA e arquitetura
+qual papel deve assumir a responsabilidade final nas atividades pendentes.
+
+A opção `--genai-raci-reference` produz `genai-raci-governance.json` e
+apresenta a referência em seção própria no relatório executivo. As lacunas
+sinalizam revisão, sem alterar a matriz principal, aprovar automaticamente
+scripts gerados por IA ou emitir notificação. A referência é uma proposta
+do material fornecido e não uma matriz operacional aprovada.
