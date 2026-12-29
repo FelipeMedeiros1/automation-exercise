@@ -75,6 +75,7 @@ def build_report(run, audit, suite_outcome="unknown", history=(), raci=None):
             "test_data": data,
             "database_lifecycle": db,
             "tdm_providers": audit.get("tdm_providers"),
+            "mock_management": audit.get("mock_management"),
             "warnings": warnings,
             "limitations": ["Observed results are not evidence of full coverage or release approval.",
                             "A critical-risk link is not a verified failure severity or root cause.",
@@ -182,11 +183,22 @@ def html_report(report):
         provider_html = '<p>Ferramentas candidatas, sem integração externa verificada.</p>' + table(
             ("Ferramenta", "Avaliação", "Integração"), [(p["name"], p["review_status"], p["integration_status"]) for p in providers["providers"]])
         provider_html += '<p><a href="tdm-provider-assessment.json">Critérios, evidências e status de avaliação</a></p>'
+    mocks = report.get("mock_management")
+    mock_html = '<p>Sem evidência de mocks.</p>'
+    if mocks:
+        demo = mocks["isolated_mock_demo"]
+        mock_html = '<p>Demonstração HTTP isolada: ' + e(demo["status"] if demo else None) + '. Não representa integração real da aplicação.</p>'
+        if demo:
+            mock_html += table(("Cenário sintético", "Resultado"), list(demo["checks"].items()))
+        mock_html += table(("Dependência candidata", "Tipo", "Necessidade de mock"), [(d["name"], d["dependency_type"], d["mock_need"]) for d in mocks["dependencies"]])
+        mock_html += '<p>Arquivos candidatos sem mapeamento: ' + e(len(mocks["unmapped_dependency_candidates"]) if mocks["unmapped_dependency_candidates"] is not None else None) + '.</p>'
+        mock_html += '<p><a href="mock-assessment.json">Catálogo de dependências e evidência de mocks</a></p>'
     parts.extend(['</section><section><h2>5. Planejamento e ações futuras</h2>',
                   table(("Ação", "Papel sugerido"), [(a["action"], a["suggested_role"]) for a in report["actions"]]),
                   '<h3>Gestão de dados de teste</h3>', data_html,
                   '<h3>Restauração do banco de dados</h3>', db_html,
                   '<h3>Ferramentas de gestão de dados</h3>', provider_html,
+                  '<h3>Gestão de mocks</h3>', mock_html,
                   '<h3>Matriz RACI</h3>', raci_html,
                   '<h3>Descrição de papéis (referência complementar)</h3>', table(("Papel", "Responsabilidade"), [(r["role"], r["responsibility"]) for r in report["roles"]]),
                   '<h3>Evidências técnicas</h3><ul><li><a href="change-audit.json">Auditoria de mudanças</a></li><li><a href="risk-assessment.json">Avaliação de riscos</a></li><li><a href="maintenance-plan.json">Plano de manutenção</a></li></ul>',
