@@ -82,3 +82,15 @@ class RaciTests(unittest.TestCase):
         r = assess_governance(None)
         self.assertIsNone(r["activities"])
         self.assertEqual(r["validation_status"], "not_assessed")
+
+    def test_genai_reference_preserves_two_missing_approvers(self):
+        p = Path(__file__).resolve().parents[1] / "quality/raci-genai-reference.json"
+        reference = json.loads(p.read_text(encoding="utf-8"))
+        r = assess_governance(reference)
+        self.assertEqual(r["validation_status"], "invalid")
+        gaps = [x["activity_id"] for x in r["issues"] if x["issue"] == "accountability_gap_no_approver"]
+        self.assertEqual(gaps, ["genai_script_authoring", "false_positive_analysis"])
+        self.assertEqual(r["activities"][0]["approve"], "Gerente de QA")
+        self.assertIsNone(r["activities"][1]["approve"])
+        self.assertEqual(r["activities"][2]["execute"], ["Arquiteto de Software"])
+        self.assertIsNone(r["activities"][3]["approve"])
