@@ -8,6 +8,7 @@ from quality_risk import assess_risks
 from quality_maintenance import maintenance_plan
 from quality_insights import validate_run
 from quality_executive_report import build_report, html_report, job_summary
+from quality_raci import validate_raci
 
 
 def git(*args):
@@ -130,6 +131,7 @@ def main():
     parser.add_argument("--mapping", type=Path)
     parser.add_argument("--metrics-evidence", type=Path)
     parser.add_argument("--risk-register", type=Path)
+    parser.add_argument("--raci", type=Path)
     parser.add_argument("--failure-triage", type=Path)
     parser.add_argument("--suite-outcome", choices=("success", "failure", "cancelled", "skipped", "unknown"), default="unknown")
     parser.add_argument("--history", nargs="*", type=Path, default=[])
@@ -196,12 +198,18 @@ def main():
     args.output.mkdir(parents=True, exist_ok=True)
     (args.output / "risk-assessment.json").write_text(json.dumps(risk_assessment, indent=2) + "\n")
     (args.output / "maintenance-plan.json").write_text(json.dumps(maintenance, indent=2) + "\n")
+    raci = safe_read(args.raci, "RACI")
+    try:
+        validate_raci(raci)
+    except (ValueError, TypeError, KeyError):
+        errors.append("Invalid RACI matrix; responsibilities require review.")
+        raci = None
     try:
         historical = [validate_run(json.loads(path.read_text(encoding="utf-8"))) for path in args.history]
-        executive = build_report(run, payload, args.suite_outcome, historical)
+        executive = build_report(run, payload, args.suite_outcome, historical, raci=raci)
     except (ValueError, OSError, TypeError, KeyError):
         errors.append("Historical evidence invalid or duplicated; trend uses current execution only.")
-        executive = build_report(run, payload, args.suite_outcome)
+        executive = build_report(run, payload, args.suite_outcome, raci=raci)
     (args.output / "change-audit.json").write_text(json.dumps(payload, indent=2) + "\n")
     (args.output / "executive-report.json").write_text(json.dumps(executive, indent=2) + "\n")
     (args.output / "executive-report.html").write_text(html_report(executive), encoding="utf-8")
