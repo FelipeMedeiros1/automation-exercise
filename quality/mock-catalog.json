@@ -1,0 +1,103 @@
+{
+  "schema": "qa-mock-catalog/v1",
+  "dependencies": [
+    {
+      "id": "demo-account-api",
+      "name": "Public demo account preparation and deletion API",
+      "source_refs": [
+        "cypress/requests/accounts.js"
+      ],
+      "status": "not_configured",
+      "review_note": "Review authorized contract and failure scenarios before adding an isolated mock; retain real API validation.",
+      "dependency_type": "http_api",
+      "control": "public_demo_external",
+      "mock_need": "review_required",
+      "potential_impact": "Account setup and deletion affect test preconditions and cleanup.",
+      "required_evidence": "Approved request/response contract, error codes and ownership."
+    },
+    {
+      "id": "demo-product-catalog",
+      "name": "Public demo product catalog UI",
+      "source_refs": [
+        "cypress/modules/produtos/function.js"
+      ],
+      "status": "not_configured",
+      "review_note": "Review product data source and contract before simulating availability or changing catalog inputs.",
+      "dependency_type": "external_ui",
+      "control": "public_demo_external",
+      "mock_need": "review_required",
+      "potential_impact": "Product availability and price affect selection and assertions.",
+      "required_evidence": "Approved product interface contract and source ownership."
+    },
+    {
+      "id": "demo-checkout",
+      "name": "Public demo checkout UI",
+      "source_refs": [
+        "cypress/modules/compra/function.js"
+      ],
+      "status": "not_configured",
+      "review_note": "Review checkout behavior and approved contracts; no payment-provider API integration has been established.",
+      "dependency_type": "external_ui",
+      "control": "public_demo_external",
+      "mock_need": "review_required",
+      "potential_impact": "Checkout behavior affects order assertions; separate payment API not verified.",
+      "required_evidence": "Confirm real dependency boundaries and approved checkout contract."
+    },
+    {
+      "id": "demo-authentication",
+      "name": "Public demo authentication UI",
+      "dependency_type": "authentication",
+      "control": "public_demo_external",
+      "mock_need": "review_required",
+      "potential_impact": "Authentication and invalid credentials affect login and checkout scenarios.",
+      "required_evidence": "Approved authentication contract and actual external identity-provider boundary, if any.",
+      "source_refs": [
+        "cypress/modules/login/function.js"
+      ],
+      "status": "not_configured",
+      "review_note": "Login UI is observed; independent identity provider not verified."
+    },
+    {
+      "id": "demo-subscription",
+      "name": "Public demo subscription UI",
+      "dependency_type": "external_ui",
+      "control": "public_demo_external",
+      "mock_need": "review_required",
+      "potential_impact": "Subscription confirmation depends on demo behavior.",
+      "required_evidence": "Approved subscription contract and cleanup/retention behavior.",
+      "source_refs": [
+        "cypress/modules/inscricao/function.js"
+      ],
+      "status": "not_configured",
+      "review_note": "Subscription UI is observed; separate service endpoint not verified."
+    },
+    {
+      "id": "demo-database-boundary",
+      "name": "Public demo database boundary (not directly observed)",
+      "dependency_type": "database",
+      "control": "unknown",
+      "mock_need": "not_assessed",
+      "potential_impact": "Potential state or availability changes may affect test results; direct connection not established.",
+      "required_evidence": "Authorized non-production database access and architecture documentation.",
+      "source_refs": [
+        "quality/database-lifecycle.json"
+      ],
+      "status": "not_configured",
+      "review_note": "No application DB access or actual DB integration observed; do not mock an assumed database contract."
+    },
+    {
+      "id": "demo-environment",
+      "name": "Public demo application URL and configuration",
+      "dependency_type": "environment",
+      "control": "public_demo_external",
+      "mock_need": "review_required",
+      "potential_impact": "Availability or configuration changes may affect all real E2E scenarios.",
+      "required_evidence": "Approved environment service boundaries, ownership and monitoring.",
+      "source_refs": [
+        "cypress.config.js"
+      ],
+      "status": "not_configured",
+      "review_note": "Public demo URL is configured; do not replace its real E2E checks with mocks."
+    }
+  ]
+}
