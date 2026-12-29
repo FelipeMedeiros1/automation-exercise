@@ -1,0 +1,40 @@
+{
+  "schema": "qa-tdm-provider-registry/v1",
+  "providers": [
+    {
+      "id": "genrocket",
+      "name": "GenRocket",
+      "evaluations": {},
+      "review_status": "candidate",
+      "approval_ref": null
+    },
+    {
+      "id": "datprof",
+      "name": "DATPROF",
+      "evaluations": {},
+      "review_status": "candidate",
+      "approval_ref": null
+    },
+    {
+      "id": "ibm-optim",
+      "name": "IBM InfoSphere Optim",
+      "evaluations": {},
+      "review_status": "candidate",
+      "approval_ref": null
+    },
+    {
+      "id": "informatica",
+      "name": "Informatica",
+      "evaluations": {},
+      "review_status": "candidate",
+      "approval_ref": null
+    },
+    {
+      "id": "delphix",
+      "name": "Delphix",
+      "evaluations": {},
+      "review_status": "candidate",
+      "approval_ref": null
+    }
+  ]
+}
