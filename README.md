@@ -591,3 +591,21 @@ Etapas fora de sequência são sinalizadas para revisão. A matriz inicial
 planeja a PoC Cypress/Playwright, sem inventar disponibilidade de recursos,
 cronograma, ou declarar marco concluído. O plano aparece no relatório
 executivo e no artefato JSON da avaliação contextual.
+
+#### Governança RACI: responsabilidades, decisão e comunicação
+
+A auditoria emite `raci-governance.json` com verificação estrutural e roteiro
+por atividade: R executa, A aprova, C é consultado antes da decisão e I recebe
+a informação depois da decisão. Uma atividade sem R ou A, com múltiplos A,
+atribuições ausentes ou inválidas é sinalizada. Múltiplos R são possíveis
+em trabalho colaborativo, mas geram sinal para esclarecer a divisão de
+tarefas e evitar duplicidade. A matriz original não é modificada nem
+automaticamente aprovada.
+
+Também contabiliza a distribuição de R/A/C/I por papel apenas quando a matriz
+é estruturalmente válida. Se mais da metade das atividades concentra A em um
+único papel, recomenda revisão de capacidade/delegação (regra inicial de
+revisão, não uma métrica de atraso). O roteiro não envia notificações, não
+atribui pessoas nem prova gargalos, sobrecarga ou redução de reuniões.
+O objetivo é tornar responsabilidades e rotas de comunicação claras,
+mantendo essas decisões com os responsáveis do projeto.
