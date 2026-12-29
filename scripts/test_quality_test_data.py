@@ -55,3 +55,36 @@ class TestDataTests(unittest.TestCase):
         c["datasets"][0]["source_paths"] = ["../secrets"]
         with self.assertRaises(ValueError):
             validate_catalog(c)
+
+    def test_concurrency_candidate_pairs_not_observed_collisions(self):
+        c = catalog()
+        report = assess_test_data(c, [], [], None)
+        r = report["datasets"][0]["concurrency_review"]
+        self.assertEqual(len(r["candidate_spec_pairs"]), 15)
+        self.assertFalse(r["runtime_parallelism_verified"])
+        self.assertEqual(r["checks"][0]["status"], "not_assessed")
+        self.assertIn("concurrency_risk_review_required", report["datasets"][0]["alerts"])
+
+    def test_one_time_and_temporary_require_review(self):
+        c = catalog()
+        c["datasets"][0]["concurrency"]["reuse"] = "one_time"
+        r = assess_test_data(c, [], [], None)["datasets"][0]["concurrency_review"]
+        self.assertEqual([x["status"] for x in r["checks"]], ["review_required"] * 3)
+
+    def test_declared_reusable_does_not_clear_assertion_risk(self):
+        r = assess_test_data(catalog(), [], [], None)["datasets"][4]["concurrency_review"]
+        self.assertEqual(r["checks"][0]["status"], "declared_control_review")
+        self.assertEqual(r["checks"][2]["status"], "review_required")
+
+    def test_old_catalog_without_concurrency_is_not_assessed(self):
+        c = catalog()
+        del c["datasets"][0]["concurrency"]
+        r = assess_test_data(c, [], [], None)["datasets"][0]["concurrency_review"]
+        self.assertFalse(r["metadata_available"])
+        self.assertTrue(all(x["status"] == "not_assessed" for x in r["checks"]))
+
+    def test_invalid_concurrency_declaration(self):
+        c = catalog()
+        c["datasets"][0]["concurrency"]["assertion_dependency"] = "false"
+        with self.assertRaises(ValueError):
+            validate_catalog(c)
