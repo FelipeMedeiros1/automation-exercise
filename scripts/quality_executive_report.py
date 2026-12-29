@@ -77,6 +77,7 @@ def build_report(run, audit, suite_outcome="unknown", history=(), raci=None):
             "roles": [{"role": r, "responsibility": d} for r, d in ROLES],
             "raci": responsibility_matrix,
             "raci_governance": audit.get("raci_governance"),
+            "genai_raci_governance": audit.get("genai_raci_governance"),
             "test_data": data,
             "database_lifecycle": db,
             "tdm_providers": audit.get("tdm_providers"),
@@ -169,6 +170,14 @@ def html_report(report):
                              ", ".join(r["inform_after_decision"])) for r in governance["activities"] or []])
         raci_html += '<p>Validação estrutural: ' + e(governance["validation_status"]) + '. Sinais para revisão: ' + e(len(governance["review_signals"])) + '.</p>'
         raci_html += '<p><a href="raci-governance.json">Alertas de responsabilidade e concentração de aprovação</a></p>'
+    genai = report.get("genai_raci_governance")
+    if genai and genai["matrix_available"]:
+        raci_html += '<h4>Referência RACI para engenharia de testes com GenAI</h4>'
+        raci_html += '<p>Referência separada da matriz operacional. Lacunas de aprovador permanecem não definidas até revisão humana.</p>'
+        raci_html += table(("Atividade", "Executa", "Aprova", "Consultados", "Informados"), [
+            (r["activity"], ", ".join(r["execute"]), r["approve"], ", ".join(r["consult_before_decision"]),
+             ", ".join(r["inform_after_decision"])) for r in genai["activities"] or []])
+        raci_html += '<p>Validação: ' + e(genai["validation_status"]) + '. <a href="genai-raci-governance.json">Lacunas da referência GenAI</a></p>'
     data = report.get("test_data")
     data_html = '<p>Catálogo de dados não disponível.</p>'
     if data:
