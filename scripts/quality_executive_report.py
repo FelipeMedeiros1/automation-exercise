@@ -1,6 +1,7 @@
 """Generate a management-friendly report from validated QA evidence, never release approval."""
 from html import escape
 from quality_insights import analyze_runs, summarize, validate_run
+from quality_raci import validate_raci
 
 ROLES = [
     ("QA / Test Engineer", "Maintain test mapping, investigate failures, update tests and evidence."),
@@ -11,8 +12,9 @@ ROLES = [
 ]
 
 
-def build_report(run, audit, suite_outcome="unknown", history=()):
+def build_report(run, audit, suite_outcome="unknown", history=(), raci=None):
     current = summarize(validate_run(run)) if run else None
+    responsibility_matrix = validate_raci(raci)
     if suite_outcome not in ("success", "failure", "cancelled", "skipped", "unknown"):
         raise ValueError("unsupported suite outcome")
     changes = audit["changes"]
@@ -62,6 +64,7 @@ def build_report(run, audit, suite_outcome="unknown", history=()):
             "critical_registered_risks": [r["id"] for r in critical],
             "trends": groups, "actions": [{"action": a, "suggested_role": r} for a, r in actions],
             "roles": [{"role": r, "responsibility": d} for r, d in ROLES],
+            "raci": responsibility_matrix,
             "warnings": warnings,
             "limitations": ["Observed results are not evidence of full coverage or release approval.",
                             "A critical-risk link is not a verified failure severity or root cause.",
@@ -132,9 +135,18 @@ def html_report(report):
         parts.append(table(("Execução", "Data", "Aprovados", "Falhas", "Taxa de sucesso (%)"),
                            [(r["run_id"], r["occurred_at"], r["passed"], r["failed"], r["pass_rate_percent"]) for r in group["trend"]]))
         parts.append(f'<p>Candidatos flaky nas evidências comparáveis: {len(group["flaky_candidates"])}. Exigem investigação.</p>')
+    raci = report.get("raci")
+    raci_html = '<p>Não configurada — revisar papéis e responsabilidades.</p>'
+    if raci:
+        raci_html = (f'<p>Status declarado: {e(raci["status"])}. A matriz atribui papéis, não pessoas.</p>'
+                     + table(("Atividade", *raci["roles"]), [
+                         (row["activity"], *(row["assignments"][role] for role in raci["roles"]))
+                         for row in raci["activities"]])
+                     + '<p>' + ' · '.join(e(v) for v in raci["legend"].values()) + '</p>')
     parts.extend(['</section><section><h2>5. Planejamento e ações futuras</h2>',
                   table(("Ação", "Papel sugerido"), [(a["action"], a["suggested_role"]) for a in report["actions"]]),
-                  '<h3>Papéis e responsabilidades</h3>', table(("Papel", "Responsabilidade"), [(r["role"], r["responsibility"]) for r in report["roles"]]),
+                  '<h3>Matriz RACI</h3>', raci_html,
+                  '<h3>Descrição de papéis (referência complementar)</h3>', table(("Papel", "Responsabilidade"), [(r["role"], r["responsibility"]) for r in report["roles"]]),
                   '<h3>Evidências técnicas</h3><ul><li><a href="change-audit.json">Auditoria de mudanças</a></li><li><a href="risk-assessment.json">Avaliação de riscos</a></li><li><a href="maintenance-plan.json">Plano de manutenção</a></li></ul>',
                   '<h3>Limitações e alertas</h3><ul>' + ''.join(f'<li>{e(x)}</li>' for x in report["warnings"] + report["limitations"]) + '</ul></section></main></body></html>'])
     return "\n".join(parts)
