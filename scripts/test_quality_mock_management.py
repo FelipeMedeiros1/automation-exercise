@@ -4,7 +4,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 import unittest
-from quality_mock_management import demo_mock, assess_mocks, classify_response, discover_dependency_refs
+from quality_mock_management import demo_mock, assess_mocks, classify_response, discover_dependency_refs, validate_contracts, validate_usage, DEFAULT_CONTRACTS
 
 
 class MockManagementTests(unittest.TestCase):
@@ -66,3 +66,35 @@ class MockManagementTests(unittest.TestCase):
                 self.assertEqual(discover_dependency_refs(sha), ["cypress/dependency.js"])
             finally:
                 os.chdir(previous)
+
+    def test_contract_has_owner_and_version(self):
+        contract = validate_contracts(json.loads(DEFAULT_CONTRACTS.read_text()))
+        self.assertEqual(contract["owner_role"], "QA_or_Developer_test_owner")
+        self.assertEqual(contract["fixture_version"], "1.0.0")
+
+    def test_contract_drift_rejected(self):
+        contract = json.loads(DEFAULT_CONTRACTS.read_text())
+        contract["contracts"][0]["http_status"] = 201
+        with self.assertRaises(ValueError):
+            validate_contracts(contract)
+
+    def test_actual_usage_correlates_mock_and_test(self):
+        demo = demo_mock("fixture", "run")
+        events = demo["usage"]
+        self.assertEqual(len(events), 4)
+        self.assertEqual({v["test_id"] for v in events}, {"mock-demo::" + k for k in demo["checks"]})
+        self.assertTrue(all(v["used_at"].endswith("+00:00") for v in events))
+        self.assertEqual(events[0]["synthetic_response"], {"status": "available"})
+        self.assertEqual(validate_usage(events, demo["checks"]), events)
+
+    def test_passing_check_without_usage_rejected(self):
+        demo = demo_mock("fixture", "run")
+        demo["usage"].pop()
+        with self.assertRaises(ValueError):
+            assess_mocks(None, demo, "fixture", "run")
+
+    def test_usage_unapproved_response_rejected(self):
+        demo = demo_mock("fixture", "run")
+        demo["usage"][0]["synthetic_response"] = {"unexpected_value": "unapproved"}
+        with self.assertRaises(ValueError):
+            assess_mocks(None, demo, "fixture", "run")
